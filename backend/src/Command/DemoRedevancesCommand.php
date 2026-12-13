@@ -201,6 +201,7 @@ final class DemoRedevancesCommand extends Command
                 $o = (new Oeuvre())->setTitre($titre)->setArtiste($artiste)->setAlbum('Démo LAB REC')->setIsrc(\sprintf('GAL%02d26%05d', 0, $i + 1));
                 $this->em->persist($o);
             }
+            DemoCommand::classer($o, $i);
             $oeuvres[] = $o;
         }
 

@@ -4,19 +4,15 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { RouterLink } from '@angular/router';
-import { Oeuvre, ROLES_AYANT_DROIT, StatutIndexation } from '../core/models';
+import { ORIGINES, Oeuvre, Origine, ROLES_AYANT_DROIT } from '../core/models';
+import { Referentiels } from '../core/referentiels.service';
+import { STATUTS_INDEXATION } from '../core/format';
 import { Dialogue } from '../ui/dialogue';
 import { Page, PaginationComponent } from '../ui/pagination.component';
 import { Toasts } from '../ui/toasts';
 import { OeuvreDialogComponent } from './oeuvre-dialog.component';
 
-const STATUTS: Record<StatutIndexation, { libelle: string; badge: string; icone: string }> = {
-  sans_audio: { libelle: 'Sans audio', badge: 'bg-secondary-lt', icone: 'ti-music-off' },
-  en_attente: { libelle: 'En attente', badge: 'bg-yellow-lt', icone: 'ti-clock' },
-  en_cours: { libelle: 'Indexation…', badge: 'bg-yellow-lt', icone: 'ti-loader-2' },
-  indexee: { libelle: 'Indexée', badge: 'bg-green-lt', icone: 'ti-circle-check' },
-  erreur: { libelle: 'Erreur', badge: 'bg-red-lt', icone: 'ti-alert-circle' },
-};
+const STATUTS = STATUTS_INDEXATION;
 
 @Component({
   selector: 'lr-catalogue',
@@ -44,16 +40,28 @@ const STATUTS: Record<StatutIndexation, { libelle: string; badge: string; icone:
         <div class="card">
           <div class="card-body border-bottom py-3">
             <div class="row g-2">
-              <div class="col-md-4">
+              <div class="col-md-3">
                 <div class="input-icon">
                   <span class="input-icon-addon"><i class="ti ti-search icon"></i></span>
                   <input class="form-control" placeholder="Titre…" [(ngModel)]="titre" (input)="rechercher()" aria-label="Rechercher un titre" />
                 </div>
               </div>
-              <div class="col-md-4">
+              <div class="col-md-3">
                 <input class="form-control" placeholder="Artiste…" [(ngModel)]="artiste" (input)="rechercher()" aria-label="Rechercher un artiste" />
               </div>
-              <div class="col-md-3">
+              <div class="col-6 col-md-2">
+                <select class="form-select" [(ngModel)]="origine" (ngModelChange)="page = 0; charger()" aria-label="Origine">
+                  <option [ngValue]="null">Toutes origines</option>
+                  @for (o of origines; track o[0]) { <option [ngValue]="o[0]">{{ o[1] }}</option> }
+                </select>
+              </div>
+              <div class="col-6 col-md-2">
+                <select class="form-select" [(ngModel)]="genre" (ngModelChange)="page = 0; charger()" aria-label="Genre">
+                  <option [ngValue]="null">Tous les genres</option>
+                  @for (g of referentiels.options('genre_musical'); track g.code) { <option [ngValue]="g.code">{{ g.libelle }}</option> }
+                </select>
+              </div>
+              <div class="col-md-2">
                 <select class="form-select" [(ngModel)]="statut" (ngModelChange)="page = 0; charger()" aria-label="Statut d'indexation">
                   <option [ngValue]="null">Toutes les indexations</option>
                   @for (s of statuts; track s[0]) { <option [ngValue]="s[0]">{{ s[1].libelle }}</option> }
@@ -71,8 +79,14 @@ const STATUTS: Record<StatutIndexation, { libelle: string; badge: string; icone:
                 @for (o of oeuvres(); track o.id) {
                   <tr>
                     <td>
-                      <div class="fw-medium">{{ o.titre }}</div>
+                      <a class="fw-medium" [routerLink]="['/oeuvres', o.id]">{{ o.titre }}</a>
                       <div class="text-secondary small">{{ o.artiste }}{{ o.album ? ' · ' + o.album : '' }}</div>
+                      @if (o.origine || o.genre) {
+                        <div class="mt-1">
+                          @if (o.origine) { <span class="badge me-1" [class]="o.origine === 'national' ? 'bg-blue-lt' : 'bg-secondary-lt'">{{ origineLibelle(o.origine) }}</span> }
+                          @if (o.genre) { <span class="badge bg-secondary-lt">{{ referentiels.libelle('genre_musical', o.genre) }}</span> }
+                        </div>
+                      }
                     </td>
                     <td class="text-secondary">{{ o.isrc ?? '—' }}</td>
                     <td class="text-secondary small">
@@ -129,6 +143,10 @@ export class CatalogueComponent implements OnInit, OnDestroy {
   titre = '';
   artiste = '';
   statut: string | null = null;
+  origine: Origine | null = null;
+  genre: string | null = null;
+  readonly origines = Object.entries(ORIGINES) as [Origine, string][];
+  readonly referentiels = inject(Referentiels);
   page = 0;
   taille = 20;
   private minuteur?: ReturnType<typeof setTimeout>;
@@ -136,6 +154,7 @@ export class CatalogueComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.charger();
+    void this.referentiels.charger();
     // Rafraîchit tant que des indexations sont en cours.
     this.suivi = setInterval(() => {
       if (this.oeuvres().some((o) => o.statutIndexation === 'en_attente' || o.statutIndexation === 'en_cours')) {
@@ -151,6 +170,10 @@ export class CatalogueComponent implements OnInit, OnDestroy {
 
   info(o: Oeuvre) {
     return STATUTS[o.statutIndexation] ?? STATUTS.sans_audio;
+  }
+
+  origineLibelle(o: Origine): string {
+    return ORIGINES[o];
   }
 
   ayants(o: Oeuvre): string {
@@ -181,7 +204,7 @@ export class CatalogueComponent implements OnInit, OnDestroy {
     }
     try {
       const p = await this.api.liste<Oeuvre>('oeuvres', {
-        page: this.page + 1, itemsPerPage: this.taille, titre: this.titre, artiste: this.artiste, statutIndexation: this.statut,
+        page: this.page + 1, itemsPerPage: this.taille, titre: this.titre, artiste: this.artiste, statutIndexation: this.statut, origine: this.origine, genre: this.genre,
       });
       this.oeuvres.set(p.items);
       this.total.set(p.total);

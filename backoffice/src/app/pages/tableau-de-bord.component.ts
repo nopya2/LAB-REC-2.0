@@ -1,19 +1,22 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../core/api.service';
-import { Filtre, Lieu, Resume, StatLieu, StatOeuvre, StatPeriode, TYPES_LIEU } from '../core/models';
+import { DonneesCarte, Filtre, Lieu, Repertoire, Resume, StatLieu, StatOeuvre, StatPeriode, TYPES_LIEU } from '../core/models';
 import { Barre, BarresComponent } from '../charts/barres.component';
 import { ColonnesComponent, Point } from '../charts/colonnes.component';
 import { CarteLieuxComponent } from '../charts/carte-lieux.component';
+import { RepertoireComponent } from '../charts/repertoire.component';
+import { RouterLink } from '@angular/router';
 import { jourLocal } from '../core/fuseau';
 import { Toasts } from '../ui/toasts';
+import { ChoixRechercheComponent, optionsLieux } from '../ui/choix-recherche.component';
 
 const iso = jourLocal;
 
 @Component({
   selector: 'lr-tableau-de-bord',
   standalone: true,
-  imports: [FormsModule, BarresComponent, ColonnesComponent, CarteLieuxComponent],
+  imports: [FormsModule, RouterLink, BarresComponent, ColonnesComponent, CarteLieuxComponent, ChoixRechercheComponent, RepertoireComponent],
   template: `
     <div class="page-header d-print-none">
       <div class="container-xl">
@@ -47,10 +50,7 @@ const iso = jourLocal;
               </div>
               <div class="col-12 col-md-3">
                 <label class="form-label" for="lieu">Lieu</label>
-                <select id="lieu" class="form-select" [(ngModel)]="lieu" (ngModelChange)="charger()">
-                  <option [ngValue]="null">Tous les lieux</option>
-                  @for (l of lieux(); track l.id) { <option [ngValue]="l.id">{{ l.nom }}</option> }
-                </select>
+                <lr-choix-recherche inputId="lieu" [options]="optionsLieux()" tous="Tous les lieux" placeholder="Nom, type ou ville…" [(ngModel)]="lieu" (ngModelChange)="charger()" />
               </div>
               <div class="col-12 col-md-auto ms-md-auto">
                 <div class="btn-group w-100" role="group" aria-label="Période rapide">
@@ -114,11 +114,23 @@ const iso = jourLocal;
             <div class="card">
               <div class="card-header">
                 <div>
+                  <h3 class="card-title">Répertoire diffusé</h3>
+                  <p class="card-subtitle">Origine, genre et langue des œuvres diffusées, selon le classement du catalogue.</p>
+                </div>
+                <div class="card-actions"><a routerLink="/catalogue">Classer les œuvres</a></div>
+              </div>
+              <div class="card-body"><lr-repertoire [donnees]="repertoire()" /></div>
+            </div>
+          </div>
+          <div class="col-12">
+            <div class="card">
+              <div class="card-header">
+                <div>
                   <h3 class="card-title">Carte des lieux</h3>
-                  <p class="card-subtitle">Taille des cercles proportionnelle au nombre de diffusions sur la période ; en gris, lieux sans diffusion.</p>
+                  <p class="card-subtitle">Cliquez sur un lieu pour sa fiche ; les lieux proches sont regroupés, un clic sur le groupe zoome.</p>
                 </div>
               </div>
-              <div class="card-body p-0"><lr-carte-lieux [stats]="statsLieux()" [lieux]="lieux()" /></div>
+              <div class="card-body p-0"><lr-carte-lieux [donnees]="carte()" [selection]="lieu" [du]="du" [au]="au" (perimee)="chargerCarte()" /></div>
             </div>
           </div>
         </div>
@@ -137,9 +149,12 @@ export class TableauDeBordComponent implements OnInit {
   granularite = 'jour';
 
   readonly lieux = signal<Lieu[]>([]);
+  readonly optionsLieux = computed(() => optionsLieux(this.lieux()));
   readonly resume = signal<Resume | null>(null);
   readonly statsOeuvres = signal<StatOeuvre[]>([]);
   readonly statsLieux = signal<StatLieu[]>([]);
+  readonly carte = signal<DonneesCarte | null>(null);
+  readonly repertoire = signal<Repertoire | null>(null);
   readonly periode = signal<StatPeriode[]>([]);
   readonly chargement = signal(false);
   readonly export = signal(false);
@@ -171,6 +186,7 @@ export class TableauDeBordComponent implements OnInit {
       sous: o.artiste,
       valeur: o.diffusions,
       detail: `${o.lieux} lieu(x) · ${Math.round(o.dureeSecondes / 60)} min${o.isrc ? ' · ' + o.isrc : ''}`,
+      lien: `/oeuvres/${o.oeuvreId}`,
     })),
   );
 
@@ -179,7 +195,8 @@ export class TableauDeBordComponent implements OnInit {
       libelle: l.nom,
       sous: [TYPES_LIEU[l.type] ?? l.type, l.ville].filter(Boolean).join(' · '),
       valeur: l.diffusions,
-      detail: `${l.oeuvres} oeuvre(s) différente(s)`,
+      detail: `${l.oeuvres} œuvre(s) différente(s)`,
+      lien: `/lieux/${l.lieuId}`,
     })),
   );
 
@@ -219,16 +236,21 @@ export class TableauDeBordComponent implements OnInit {
     this.chargement.set(true);
     const f = this.filtre();
     try {
-      const [r, o, l] = await Promise.all([this.api.resume(f), this.api.statsOeuvres(f, 10), this.api.statsLieux(f)]);
+      const [r, o, l, rep] = await Promise.all([this.api.resume(f), this.api.statsOeuvres(f, 10), this.api.statsLieux(f), this.api.repertoire(f)]);
       this.resume.set(r);
+      this.repertoire.set(rep);
       this.statsOeuvres.set(o);
       this.statsLieux.set(l);
-      await this.chargerPeriode();
+      await Promise.all([this.chargerPeriode(), this.chargerCarte()]);
     } catch (e) {
       this.toasts.erreur(e);
     } finally {
       this.chargement.set(false);
     }
+  }
+
+  async chargerCarte(): Promise<void> {
+    this.carte.set(await this.api.carte(this.filtre()));
   }
 
   async chargerPeriode(): Promise<void> {

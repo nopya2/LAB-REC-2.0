@@ -1,4 +1,4 @@
-import { MoyenPaiement, Periodicite, StatutAvis } from './models';
+import { MoyenPaiement, Periodicite, StatutAvis, StatutIndexation } from './models';
 
 const nombre = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 
@@ -51,3 +51,11 @@ export const MODES_CALCUL: Record<string, string> = { forfait: 'Forfait', criter
 export const PERIODICITES: Record<Periodicite, string> = { mensuelle: 'Mensuelle', trimestrielle: 'Trimestrielle', annuelle: 'Annuelle' };
 
 export const CRITERES: Record<string, string> = { surface_m2: 'Surface (m²)', nb_places: 'Nombre de places', zone: 'Zone (quartier ou ville)', categorie: 'Catégorie' };
+
+export const STATUTS_INDEXATION: Record<StatutIndexation, { libelle: string; badge: string; icone: string }> = {
+  sans_audio: { libelle: 'Sans audio', badge: 'bg-secondary-lt', icone: 'ti-music-off' },
+  en_attente: { libelle: 'En attente', badge: 'bg-yellow-lt', icone: 'ti-clock' },
+  en_cours: { libelle: 'Indexation…', badge: 'bg-yellow-lt', icone: 'ti-loader-2' },
+  indexee: { libelle: 'Indexée', badge: 'bg-green-lt', icone: 'ti-circle-check' },
+  erreur: { libelle: 'Erreur', badge: 'bg-red-lt', icone: 'ti-alert-circle' },
+};

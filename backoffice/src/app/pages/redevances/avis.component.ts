@@ -11,6 +11,7 @@ import { Avis, Lieu, LigneGeneration, MoyenPaiement, Paiement, StatutAvis } from
 import { DONNEES_DIALOGUE, Dialogue, DialogueRef, EnteteDialogueComponent } from '../../ui/dialogue';
 import { Page, PaginationComponent } from '../../ui/pagination.component';
 import { Toasts } from '../../ui/toasts';
+import { ChoixRechercheComponent, optionsLieux } from '../../ui/choix-recherche.component';
 import { ChargementComponent, MotifDialogComponent, StatutAvisComponent } from './commun';
 
 // ───────────────────────────────────────────── Paiement
@@ -54,7 +55,7 @@ import { ChargementComponent, MotifDialogComponent, StatutAvisComponent } from '
         </div>
         <div class="col-md-6">
           <label class="form-label" for="p-com">Commentaire</label>
-          <input id="p-com" class="form-control" [(ngModel)]="commentaire" />
+          <textarea id="p-com" class="form-control" rows="2" [(ngModel)]="commentaire" placeholder="Référence du reçu, remarque…"></textarea>
         </div>
       </div>
       @if (erreur()) { <div class="alert alert-danger mt-3 mb-0">{{ erreur() }}</div> }
@@ -318,7 +319,7 @@ export class GenerationDialogComponent {
 @Component({
   selector: 'lr-avis',
   standalone: true,
-  imports: [FormsModule, PaginationComponent, StatutAvisComponent, ChargementComponent],
+  imports: [FormsModule, PaginationComponent, StatutAvisComponent, ChargementComponent, ChoixRechercheComponent],
   template: `
     <div class="page-header d-print-none">
       <div class="container-xl">
@@ -356,10 +357,7 @@ export class GenerationDialogComponent {
           <div class="card-body border-bottom py-3">
             <div class="row g-2">
               <div class="col-md-4">
-                <select class="form-select" [(ngModel)]="lieu" (ngModelChange)="filtrer()" aria-label="Lieu">
-                  <option [ngValue]="null">Tous les lieux</option>
-                  @for (l of lieux(); track l.id) { <option [ngValue]="l.id">{{ l.nom }}</option> }
-                </select>
+                <lr-choix-recherche ariaLabel="Lieu" [options]="optionsLieux()" tous="Tous les lieux" placeholder="Nom, type ou ville…" [(ngModel)]="lieu" (ngModelChange)="filtrer()" />
               </div>
               <div class="col-md-3"><input class="form-control" placeholder="N° d'avis…" [(ngModel)]="numero" (input)="rechercher()" aria-label="Numéro d'avis" /></div>
               <div class="col-md-5">
@@ -445,6 +443,7 @@ export class AvisComponent implements OnInit {
 
   readonly avis = signal<Avis[]>([]);
   readonly lieux = signal<Lieu[]>([]);
+  readonly optionsLieux = computed(() => optionsLieux(this.lieux()));
   readonly aEmettre = signal<Avis[]>([]);
   readonly compteurs = signal<Partial<Record<StatutAvis, number>>>({});
   readonly total = signal(0);

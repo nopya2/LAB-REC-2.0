@@ -6,6 +6,7 @@ namespace App;
 
 use App\Message\GenererAvisPeriode;
 use App\Message\RelancesQuotidiennes;
+use App\Message\VerifierAppareils;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Scheduler\Attribute\AsSchedule;
 use Symfony\Component\Scheduler\RecurringMessage;
@@ -16,7 +17,8 @@ use Symfony\Contracts\Cache\CacheInterface;
 /**
  * Tâches planifiées, exécutées par le worker (messenger:consume scheduler_default) à l'heure du pays d'exploitation :
  *  - le 1er de chaque mois à 02:00 : génération des avis des périodes closes le mois précédent ;
- *  - chaque jour à 03:00 : statuts « en retard » et pénalités.
+ *  - chaque jour à 03:00 : statuts « en retard » et pénalités ;
+ *  - chaque minute : appareils en écoute qui n'envoient plus de signal de vie (alerte temps réel).
  */
 #[AsSchedule]
 final class Schedule implements ScheduleProviderInterface
@@ -37,6 +39,7 @@ final class Schedule implements ScheduleProviderInterface
             ->add(
                 RecurringMessage::every('1 month', new GenererAvisPeriode(), from: new \DateTimeImmutable('first day of this month 02:00', $tz)),
                 RecurringMessage::every('1 day', new RelancesQuotidiennes(), from: new \DateTimeImmutable('today 03:00', $tz)),
+                RecurringMessage::every('1 minute', new VerifierAppareils()),
             );
     }
 }

@@ -1,0 +1,13 @@
+mercure:
+    hubs:
+        default:
+            url: '%env(default::MERCURE_URL)%'
+            public_url: '%env(default::MERCURE_PUBLIC_URL)%'
+            # Protocole « 0.x » : paramètre « topic » et cookie « mercureAuthorization », utilisables en HTTP simple
+            # (le protocole 1.0 impose un cookie __Secure-, donc HTTPS). Hub épinglé en conséquence dans docker-compose.yml.
+            protocol_version: '0.x'
+            jwt:
+                secret: '%env(MERCURE_JWT_SECRET)%'
+                publish: '*'
+                claims:
+                    iss: '%env(MERCURE_JWT_ISSUER)%'

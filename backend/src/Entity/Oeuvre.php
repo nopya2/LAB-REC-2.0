@@ -15,6 +15,7 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use App\Repository\OeuvreRepository;
+use App\Validator\CodeReferentiel;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
@@ -24,6 +25,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /** Une oeuvre musicale du catalogue. Ses empreintes sont calculées à partir du MP3 déposé. */
 #[ORM\Entity(repositoryClass: OeuvreRepository::class)]
+#[ORM\Index(name: 'idx_oeuvre_origine', columns: ['origine'])]
+#[ORM\Index(name: 'idx_oeuvre_genre', columns: ['genre'])]
 #[ORM\HasLifecycleCallbacks]
 #[UniqueEntity('isrc', message: 'Cet ISRC existe déjà dans le catalogue.')]
 #[ApiResource(
@@ -40,7 +43,7 @@ use Symfony\Component\Validator\Constraints as Assert;
     order: ['titre' => 'ASC'],
     paginationClientItemsPerPage: true,
 )]
-#[ApiFilter(SearchFilter::class, properties: ['titre' => 'ipartial', 'artiste' => 'ipartial', 'isrc' => 'exact', 'statutIndexation' => 'exact'])]
+#[ApiFilter(SearchFilter::class, properties: ['titre' => 'ipartial', 'artiste' => 'ipartial', 'isrc' => 'exact', 'statutIndexation' => 'exact', 'origine' => 'exact', 'genre' => 'exact', 'langue' => 'exact'])]
 #[ApiFilter(OrderFilter::class, properties: ['titre', 'artiste', 'createdAt', 'statutIndexation'])]
 class Oeuvre
 {
@@ -51,6 +54,11 @@ class Oeuvre
     public const STATUT_ERREUR = 'erreur';
 
     public const ROLES_AYANT_DROIT = ['auteur', 'compositeur', 'arrangeur', 'editeur', 'interprete', 'producteur'];
+
+    /** Répertoire national (artiste ou production gabonaise) ou étranger ; null = non renseigné. */
+    public const NATIONAL = 'national';
+    public const ETRANGER = 'etranger';
+    public const ORIGINES = [self::NATIONAL, self::ETRANGER];
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -79,6 +87,23 @@ class Oeuvre
     #[Assert\Regex(pattern: '/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/', message: 'ISRC invalide (12 caractères, ex. CIA012400001).')]
     #[Groups(['oeuvre:read', 'oeuvre:write', 'diffusion:read'])]
     private ?string $isrc = null;
+
+    #[ORM\Column(length: 10, nullable: true)]
+    #[Assert\Choice(choices: self::ORIGINES, message: 'Origine : national ou etranger.')]
+    #[Groups(['oeuvre:read', 'oeuvre:write', 'diffusion:read'])]
+    private ?string $origine = null;
+
+    /** Code de la liste « genres musicaux » (Referentiel). */
+    #[ORM\Column(length: 20, nullable: true)]
+    #[CodeReferentiel(type: Referentiel::GENRE_MUSICAL, liste: 'des genres musicaux')]
+    #[Groups(['oeuvre:read', 'oeuvre:write', 'diffusion:read'])]
+    private ?string $genre = null;
+
+    /** Code de la liste « langues » (Referentiel) : langue principale, ou instrumental. */
+    #[ORM\Column(length: 20, nullable: true)]
+    #[CodeReferentiel(type: Referentiel::LANGUE, liste: 'des langues')]
+    #[Groups(['oeuvre:read', 'oeuvre:write'])]
+    private ?string $langue = null;
 
     /**
      * Clés de répartition (ayants droit et parts). Écrites par PUT /api/oeuvres/{id}/cles, jamais par l'œuvre.
@@ -177,6 +202,42 @@ class Oeuvre
     {
         $isrc = $isrc === null ? null : strtoupper(str_replace(['-', ' '], '', $isrc));
         $this->isrc = $isrc === '' ? null : $isrc;
+
+        return $this;
+    }
+
+    public function getOrigine(): ?string
+    {
+        return $this->origine;
+    }
+
+    public function setOrigine(?string $origine): static
+    {
+        $this->origine = $origine === '' ? null : $origine;
+
+        return $this;
+    }
+
+    public function getGenre(): ?string
+    {
+        return $this->genre;
+    }
+
+    public function setGenre(?string $genre): static
+    {
+        $this->genre = $genre === null || trim($genre) === '' ? null : trim($genre);
+
+        return $this;
+    }
+
+    public function getLangue(): ?string
+    {
+        return $this->langue;
+    }
+
+    public function setLangue(?string $langue): static
+    {
+        $this->langue = $langue === null || trim($langue) === '' ? null : trim($langue);
 
         return $this;
     }

@@ -23,6 +23,12 @@ class EcouteEtat {
         val latitude: Double? = null,
         val longitude: Double? = null,
         val erreur: String? = null,
+        /** Dernier titre reconnu par le téléphone seul (réseau absent), en attendant la confirmation du serveur. */
+        val dernierLocal: String? = null,
+        val dernierLocalLe: Long? = null,
+        val nbReconnuesLocal: Int = 0,
+        /** Problèmes en cours détectés par le téléphone (silence, micro muet, surchauffe…). */
+        val alerte: String? = null,
     )
 
     private val _etat = MutableStateFlow(Etat())

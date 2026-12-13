@@ -7,6 +7,7 @@ import { AuthService } from '../core/auth.service';
 import { messageErreur } from '../core/auth.interceptor';
 import { AyantDroit, ClesOeuvre, Oeuvre, ROLES_AYANT_DROIT, RoleAyantDroit } from '../core/models';
 import { Toasts } from '../ui/toasts';
+import { ChoixRechercheComponent, optionsAyants } from '../ui/choix-recherche.component';
 
 interface LigneCle {
   ayantDroit: number | null;
@@ -18,7 +19,7 @@ interface LigneCle {
 @Component({
   selector: 'lr-cles',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, RouterLink],
+  imports: [FormsModule, DecimalPipe, RouterLink, ChoixRechercheComponent],
   template: `
     <div class="page-header d-print-none">
       <div class="container-xl">
@@ -100,10 +101,7 @@ interface LigneCle {
                               @if (auth.estAdmin()) {
                                 <div class="d-flex align-items-center gap-2">
                                   <span class="lr-pastille-cle" [style.background]="couleur(i)"></span>
-                                  <select class="form-select" [(ngModel)]="l.ayantDroit" (ngModelChange)="modifie.set(true)" [attr.aria-label]="'Ayant droit, ligne ' + (i + 1)">
-                                    <option [ngValue]="null" disabled>Choisir…</option>
-                                    @for (a of ayants(); track a.id) { <option [ngValue]="a.id">{{ a.nom }}</option> }
-                                  </select>
+                                  <lr-choix-recherche class="flex-fill" style="min-width: 0" [options]="optionsAyants()" [vide]="false" tous="Choisir un ayant droit…" placeholder="Nom ou code IPI…" [(ngModel)]="l.ayantDroit" (ngModelChange)="modifie.set(true)" [ariaLabel]="'Ayant droit, ligne ' + (i + 1)" />
                                 </div>
                               } @else {
                                 <span class="lr-pastille-cle me-2" [style.background]="couleur(i)"></span>{{ nomAyant(l.ayantDroit) }}
@@ -179,6 +177,7 @@ export class ClesComponent implements OnInit {
 
   readonly oeuvres = signal<Oeuvre[]>([]);
   readonly ayants = signal<AyantDroit[]>([]);
+  readonly optionsAyants = computed(() => optionsAyants(this.ayants()));
   readonly selection = signal<ClesOeuvre | null>(null);
   readonly lignes = signal<LigneCle[]>([]);
   readonly total = signal(0);

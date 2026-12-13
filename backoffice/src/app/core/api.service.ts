@@ -1,7 +1,7 @@
 import { HttpClient, HttpEvent, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, firstValueFrom, map } from 'rxjs';
-import { Filtre, Notification, Page, Reglage, Resume, StatLieu, StatOeuvre, StatPeriode } from './models';
+import { CouvertureLieu, DonneesCarte, Enrolement, RedevanceLieu, Repertoire, RevenusOeuvre, StatHeure, Filtre, Notification, Page, Reglage, Resume, StatLieu, StatOeuvre, StatPeriode } from './models';
 import { Profil } from './auth.service';
 
 type Params = Record<string, string | number | boolean | null | undefined>;
@@ -64,6 +64,29 @@ export class ApiService {
     return firstValueFrom(this.http.get<StatLieu[]>('/api/stats/lieux', { params: nettoyer({ ...f }) }));
   }
 
+  /** Carte du tableau de bord : tous les lieux actifs, le filtre « lieu » est ignoré côté serveur. */
+  carte(f: Filtre): Promise<DonneesCarte> {
+    return firstValueFrom(this.http.get<DonneesCarte>('/api/stats/carte', { params: nettoyer({ ...f, lieu: null }) }));
+  }
+
+  /** Heures de pointe : jour de la semaine × heure locale. */
+  heures(f: Filtre): Promise<StatHeure[]> {
+    return firstValueFrom(this.http.get<StatHeure[]>('/api/stats/heures', { params: nettoyer({ ...f }) }));
+  }
+
+  /** Répertoire diffusé : national / étranger, genres, langues. */
+  repertoire(f: Filtre): Promise<Repertoire> {
+    return firstValueFrom(this.http.get<Repertoire>('/api/stats/repertoire', { params: nettoyer({ ...f }) }));
+  }
+
+  redevanceLieu(id: number): Promise<RedevanceLieu> {
+    return firstValueFrom(this.http.get<RedevanceLieu>(`/api/lieux/${id}/redevance`));
+  }
+
+  revenusOeuvre(id: number): Promise<RevenusOeuvre> {
+    return firstValueFrom(this.http.get<RevenusOeuvre>(`/api/oeuvres/${id}/revenus`));
+  }
+
   statsPeriode(f: Filtre, granularite: string): Promise<StatPeriode[]> {
     return firstValueFrom(this.http.get<StatPeriode[]>('/api/stats/periode', { params: nettoyer({ ...f, granularite }) }));
   }
@@ -79,6 +102,31 @@ export class ApiService {
   /** Modifie son propre compte (nom, mot de passe) : ouvert à tous les rôles. */
   modifierMonCompte(corps: { nom?: string; motDePasseActuel?: string; nouveauMotDePasse?: string }): Promise<Profil> {
     return firstValueFrom(this.http.patch<Profil>('/api/me', corps));
+  }
+
+  enrolements(): Promise<{ enrolements: Enrolement[] }> {
+    return firstValueFrom(this.http.get<{ enrolements: Enrolement[] }>('/api/enrolements'));
+  }
+
+  creerEnrolement(corps: { nom?: string | null; lieu?: number | null; dureeHeures: number }): Promise<Enrolement> {
+    return firstValueFrom(this.http.post<Enrolement>('/api/enrolements', corps));
+  }
+
+  supprimerEnrolement(id: number): Promise<unknown> {
+    return firstValueFrom(this.http.delete(`/api/enrolements/${id}`));
+  }
+
+  revoquerAppareil(id: number): Promise<unknown> {
+    return firstValueFrom(this.http.post(`/api/appareils/${id}/revoquer`, {}));
+  }
+
+  couverture(du: string, au: string, lieu?: number | null): Promise<{ du: string; au: string; lieux: CouvertureLieu[] }> {
+    return firstValueFrom(this.http.get<{ du: string; au: string; lieux: CouvertureLieu[] }>('/api/stats/couverture', { params: nettoyer({ du, au, lieu }) }));
+  }
+
+  /** Ouvre l'abonnement Mercure : le serveur pose le cookie d'autorisation du hub et renvoie l'adresse et les sujets. */
+  abonnementTempsReel(): Promise<{ actif: boolean; hub?: string; sujets?: string[]; expire?: string }> {
+    return firstValueFrom(this.http.post<{ actif: boolean; hub?: string; sujets?: string[]; expire?: string }>('/api/temps-reel/abonnement', {}));
   }
 
   notifications(): Promise<{ notifications: Notification[] }> {

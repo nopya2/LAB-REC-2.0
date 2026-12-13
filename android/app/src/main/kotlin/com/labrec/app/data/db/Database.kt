@@ -1,7 +1,10 @@
 package com.labrec.app.data.db
 
 import android.content.Context
+import androidx.room.AutoMigration
+import androidx.room.ColumnInfo
 import androidx.room.Dao
+import androidx.room.Index
 import androidx.room.Database
 import androidx.room.Entity
 import androidx.room.Insert
@@ -74,6 +77,27 @@ data class Historique(
     val nbHashes: Int = 0,
     val nouvelleDiffusion: Boolean = false,
     val message: String? = null,
+    /** Résultat provisoire de la reconnaissance sur le téléphone (« Titre — Artiste »), quand le serveur était injoignable. */
+    @ColumnInfo(defaultValue = "NULL") val titreLocal: String? = null,
+)
+
+/**
+ * Diffusion comptée par le téléphone lui-même (règles du serveur, voir CompteurLocal), en ligne comme hors ligne.
+ * Sert à l'affichage pour l'agent ; le serveur recompte à partir des empreintes envoyées et fait foi.
+ */
+@Entity(tableName = "diffusion_locale", indices = [Index("lieuId", "oeuvreId", "debut")])
+data class DiffusionLocale(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val lieuId: Int,
+    val oeuvreId: Int,
+    val titre: String,
+    val artiste: String,
+    /** Secondes epoch. */
+    val debut: Long,
+    val fin: Long,
+    val nbDetections: Int,
+    /** true si au moins une détection vient de la reconnaissance locale (réseau absent). */
+    val horsLigne: Boolean,
 )
 
 @Dao
@@ -112,6 +136,9 @@ interface HistoriqueDao {
     @Query("SELECT * FROM historique WHERE statut = 'RECONNU' ORDER BY captureLe DESC LIMIT 1")
     fun dernierReconnu(): Flow<Historique?>
 
+    @Query("UPDATE historique SET titreLocal = :titreLocal WHERE id = :id")
+    suspend fun majLocal(id: Long, titreLocal: String?)
+
     @Query("UPDATE historique SET statut = :statut, titre = :titre, artiste = :artiste, score = :score, confiance = :confiance, nouvelleDiffusion = :nouvelle, message = :message WHERE id = :id")
     suspend fun maj(id: Long, statut: Statut, titre: String?, artiste: String?, score: Int, confiance: Double, nouvelle: Boolean, message: String?)
 
@@ -122,10 +149,40 @@ interface HistoriqueDao {
     suspend fun vider()
 }
 
-@Database(entities = [CaptureEnAttente::class, Historique::class], version = 1, exportSchema = true)
+@Dao
+interface DiffusionLocaleDao {
+    @Query("SELECT * FROM diffusion_locale WHERE lieuId = :lieuId AND oeuvreId = :oeuvreId AND debut <= :a AND fin >= :de")
+    suspend fun voisines(lieuId: Int, oeuvreId: Int, de: Long, a: Long): List<DiffusionLocale>
+
+    @Insert
+    suspend fun ajouter(d: DiffusionLocale): Long
+
+    @Query("UPDATE diffusion_locale SET debut = :debut, fin = :fin, nbDetections = :nb, horsLigne = horsLigne OR :horsLigne WHERE id = :id")
+    suspend fun etendre(id: Long, debut: Long, fin: Long, nb: Int, horsLigne: Boolean)
+
+    @Query("DELETE FROM diffusion_locale WHERE id IN (:ids)")
+    suspend fun supprimer(ids: List<Long>)
+
+    @Query("SELECT * FROM diffusion_locale WHERE debut >= :depuis ORDER BY debut DESC LIMIT 200")
+    fun depuis(depuis: Long): Flow<List<DiffusionLocale>>
+
+    @Query("DELETE FROM diffusion_locale WHERE fin < :avant")
+    suspend fun purger(avant: Long)
+
+    @Query("DELETE FROM diffusion_locale")
+    suspend fun vider()
+}
+
+@Database(
+    entities = [CaptureEnAttente::class, Historique::class, DiffusionLocale::class],
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun captures(): CaptureDao
     abstract fun historique(): HistoriqueDao
+    abstract fun diffusionsLocales(): DiffusionLocaleDao
 
     companion object {
         fun creer(context: Context): AppDatabase =

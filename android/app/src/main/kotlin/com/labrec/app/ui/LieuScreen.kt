@@ -82,6 +82,11 @@ fun LieuScreen(c: Conteneur, ecouteActive: Boolean, onChoisi: () -> Unit, onReto
                     Text("Arrêtez l'écoute avant de changer de lieu.", Modifier.padding(12.dp))
                 }
             }
+            if (c.prefs.session.value.appareil) {
+                Card(Modifier.fillMaxWidth().padding(12.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                    Text("Choix définitif : ce téléphone restera attaché à ce lieu. Seul un administrateur pourra ensuite le déplacer.", Modifier.padding(12.dp))
+                }
+            }
             OutlinedTextField(
                 recherche, { recherche = it }, Modifier.fillMaxWidth().padding(12.dp),
                 placeholder = { Text("Rechercher un lieu, une ville…") }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true,

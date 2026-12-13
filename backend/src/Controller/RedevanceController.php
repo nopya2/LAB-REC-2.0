@@ -14,6 +14,7 @@ use App\Redevance\Periode;
 use App\Redevance\RedevanceCalculator;
 use App\Redevance\RegleMetierException;
 use App\Statistiques\Fuseau;
+use App\Surveillance\SurveillanceAppareils;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -22,7 +23,6 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /** Simulateur de redevance et redevance d'un lieu (écran du lieu de l'application Android). */
-#[IsGranted('ROLE_AGENT')]
 final class RedevanceController extends AbstractController
 {
     use LectureRequete;
@@ -34,6 +34,7 @@ final class RedevanceController extends AbstractController
         private readonly RedevanceCalculator $calculateur,
         private readonly GestionAvis $avis,
         private readonly Fuseau $fuseau,
+        private readonly SurveillanceAppareils $surveillance,
     ) {
     }
 
@@ -42,6 +43,7 @@ final class RedevanceController extends AbstractController
      * Les caractéristiques et le nombre de diffusions fournis remplacent ceux du lieu, pour tester une hypothèse.
      */
     #[Route('/api/redevances/simuler', name: 'redevances_simuler', methods: ['POST'])]
+    #[IsGranted('ROLE_AGENT')]
     public function simuler(Request $r): JsonResponse
     {
         $c = $this->corps($r);
@@ -82,8 +84,13 @@ final class RedevanceController extends AbstractController
      * et situation des avis du lieu.
      */
     #[Route('/api/lieux/{id}/redevance', name: 'lieu_redevance', methods: ['GET'], requirements: ['id' => '\d+'])]
+    #[IsGranted('ROLE_APPAREIL')]
     public function lieu(Lieu $lieu): JsonResponse
     {
+        $impose = $this->surveillance->lieuImpose();
+        if ($impose !== null && $impose->getId() !== $lieu->getId()) {
+            throw $this->createAccessDeniedException('Ce téléphone ne consulte que la redevance de son lieu.');
+        }
         $aujourdhui = $this->fuseau->aujourdhui();
         $estimation = $this->avis->simuler($lieu, $aujourdhui);
 

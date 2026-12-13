@@ -112,7 +112,8 @@ final class ApiTest extends WebTestCase
                 'hashes' => array_column($h, 0), 'offsets' => array_column($h, 1),
             ];
             $premiere ??= $requete;
-            [$code, $r] = $this->appel('POST', '/api/match', $agent, $requete);
+            // Une fenêtre sur deux part compressée, comme le fait l'appli : le résultat doit être identique.
+            [$code, $r] = $this->appel('POST', '/api/match', $agent, $requete, gzip: $t % (12 * self::SR) !== 0);
             self::assertSame(200, $code, json_encode($r));
             self::assertTrue($r['reconnu'], 'Fenêtre à '.intdiv($t, self::SR).' s : '.$r['motif']);
             self::assertSame($oeuvre->getId(), $r['oeuvre']['id']);
@@ -123,6 +124,14 @@ final class ApiTest extends WebTestCase
         // Renvoi d'une fenêtre déjà traitée (file d'attente hors ligne) : pas de double comptage.
         [, $r] = $this->appel('POST', '/api/match', $agent, $premiere);
         self::assertTrue($r['dejaTraite']);
+
+        // Corps compressé corrompu ou encodage inconnu : refus explicite, sans rien compter.
+        $this->client->request('POST', '/api/match', server: ['HTTP_ACCEPT' => 'application/json', 'HTTP_AUTHORIZATION' => 'Bearer '.$agent,
+            'CONTENT_TYPE' => 'application/json', 'HTTP_CONTENT_ENCODING' => 'gzip'], content: 'pas du gzip');
+        self::assertResponseStatusCodeSame(400);
+        $this->client->request('POST', '/api/match', server: ['HTTP_ACCEPT' => 'application/json', 'HTTP_AUTHORIZATION' => 'Bearer '.$agent,
+            'CONTENT_TYPE' => 'application/json', 'HTTP_CONTENT_ENCODING' => 'br'], content: json_encode($premiere));
+        self::assertResponseStatusCodeSame(415);
 
         // Version d'algorithme inconnue : refus explicite.
         self::assertSame(422, $this->appel('POST', '/api/match', $agent, ['algoVersion' => 999] + $premiere)[0]);
@@ -152,14 +161,19 @@ final class ApiTest extends WebTestCase
     }
 
     /** @return array{0:int,1:mixed} */
-    private function appel(string $methode, string $uri, ?string $jeton = null, ?array $corps = null): array
+    private function appel(string $methode, string $uri, ?string $jeton = null, ?array $corps = null, bool $gzip = false): array
     {
         $serveur = ['HTTP_ACCEPT' => 'application/json'];
         if ($jeton) {
             $serveur['HTTP_AUTHORIZATION'] = 'Bearer '.$jeton;
         }
         $serveur['CONTENT_TYPE'] = $methode === 'PATCH' ? 'application/merge-patch+json' : 'application/json';
-        $this->client->request($methode, $uri, server: $serveur, content: $corps !== null ? json_encode($corps) : null);
+        $contenu = $corps !== null ? json_encode($corps) : null;
+        if ($gzip && $contenu !== null) {
+            $contenu = gzencode($contenu);
+            $serveur['HTTP_CONTENT_ENCODING'] = 'gzip';
+        }
+        $this->client->request($methode, $uri, server: $serveur, content: $contenu);
         $r = $this->client->getResponse();
 
         return [$r->getStatusCode(), json_decode((string) $r->getContent(), true)];

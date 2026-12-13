@@ -18,4 +18,10 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        // Kiosque : épingle l'écran si le MDM a autorisé LAB REC en « lock task » (sans demander à l'utilisateur).
+        (application as LabRecApp).conteneur.gestion.epinglerSiPermis(this)
+    }
 }

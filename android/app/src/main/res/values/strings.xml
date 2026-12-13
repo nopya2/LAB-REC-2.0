@@ -3,4 +3,15 @@
     <string name="app_name">LAB REC</string>
     <string name="canal_ecoute">Écoute en cours</string>
     <string name="canal_ecoute_desc">Notification permanente pendant l\'écoute du lieu</string>
+    <string name="canal_alertes">Alertes d\'écoute</string>
+    <string name="canal_alertes_desc">Micro muet, silence prolongé, surchauffe, batterie faible ou écoute arrêtée</string>
+    <!-- Configuration gérée (MDM) -->
+    <string name="mdm_serveur">Adresse du serveur</string>
+    <string name="mdm_serveur_desc">URL du serveur LAB REC, par ex. https://labrec.exemple.ga (champ verrouillé sur le téléphone).</string>
+    <string name="mdm_code">Code d\'enrôlement</string>
+    <string name="mdm_code_desc">Code à usage unique créé dans le backoffice (Terrain › Appareils) : le téléphone s\'enrôle seul.</string>
+    <string name="mdm_kiosque">Mode kiosque</string>
+    <string name="mdm_kiosque_desc">LAB REC devient l\'écran d\'accueil, l\'écran est épinglé si l\'appli est autorisée en lock task, pas de déconnexion.</string>
+    <string name="mdm_demarrage">Démarrage automatique de l\'écoute</string>
+    <string name="mdm_demarrage_desc">L\'écoute démarre dès l\'ouverture de l\'appli, si le lieu est choisi et le micro autorisé.</string>
 </resources>

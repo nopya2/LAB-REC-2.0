@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Referentiels } from '../../core/referentiels.service';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { messageErreur } from '../../core/auth.interceptor';
@@ -67,7 +68,7 @@ interface Brouillon {
         <div class="row g-3 mb-3">
           <div class="col-sm-4"><label class="form-label required" for="b-code">Code</label><input id="b-code" class="form-control text-uppercase" [(ngModel)]="code" placeholder="DEBITS-BOISSONS" /></div>
           <div class="col-sm-8"><label class="form-label required" for="b-nom">Nom</label><input id="b-nom" class="form-control" [(ngModel)]="nom" /></div>
-          <div class="col-12"><label class="form-label" for="b-desc">Description</label><input id="b-desc" class="form-control" [(ngModel)]="description" /></div>
+          <div class="col-12"><label class="form-label" for="b-desc">Description</label><textarea id="b-desc" class="form-control" rows="2" [(ngModel)]="description"></textarea></div>
         </div>
         <div class="hr-text">Première version</div>
       } @else if (derniere) {
@@ -157,7 +158,8 @@ interface Brouillon {
                             </div>
                           } @else if (t.critere === 'categorie') {
                             <select class="form-select form-select-sm" [(ngModel)]="t.valeur" aria-label="Catégorie">
-                              @for (c of d.refs.categories; track c) { <option [value]="c">Catégorie {{ c }}</option> }
+                              @for (c of d.refs.categories; track c.code) { <option [value]="c.code">{{ c.libelle }}</option> }
+                              @if (t.valeur && !estCategorieActive(t.valeur)) { <option [value]="t.valeur">{{ referentiels.libelle('categorie_lieu', t.valeur) }} (désactivée)</option> }
                             </select>
                           } @else {
                             <input class="form-control form-control-sm" placeholder="Quartier ou ville" [(ngModel)]="t.valeur" aria-label="Zone" />
@@ -206,7 +208,7 @@ interface Brouillon {
           } @empty { <div class="text-secondary small">Aucun ajustement.</div> }
         </div>
 
-        <div class="col-12"><label class="form-label" for="v-com">Commentaire</label><input id="v-com" class="form-control" [(ngModel)]="v.commentaire" placeholder="Motif du changement de tarif, référence de la décision…" /></div>
+        <div class="col-12"><label class="form-label" for="v-com">Commentaire</label><textarea id="v-com" class="form-control" rows="3" [(ngModel)]="v.commentaire" placeholder="Motif du changement de tarif, référence de la décision…"></textarea></div>
       </div>
       @if (erreur()) { <div class="alert alert-danger mt-3 mb-0">{{ erreur() }}</div> }
     </div>
@@ -222,11 +224,16 @@ export class VersionDialogComponent {
   readonly ref = inject(DialogueRef<Bareme>);
   readonly d = inject(DONNEES_DIALOGUE) as DonneesVersion;
   private readonly api = inject(ApiService);
+  readonly referentiels = inject(Referentiels);
   readonly modes = MODES_CALCUL;
   readonly periodicites = PERIODICITES;
   readonly criteres = CRITERES;
   readonly typesLieu = TYPES_LIEU;
   readonly conditions = Object.entries(this.d.refs.conditions);
+
+  estCategorieActive(code: string): boolean {
+    return this.d.refs.categories.some((c) => c.code === code);
+  }
   readonly derniere = this.d.bareme?.versions.reduce<BaremeVersion | undefined>((a, x) => (!a || x.numero > a.numero ? x : a), undefined);
   readonly enCours = signal(false);
   readonly erreur = signal<string | null>(null);
@@ -346,7 +353,7 @@ export class VersionDialogComponent {
                 <div class="card-header">
                   <div>
                     <h3 class="card-title">{{ b.nom }}</h3>
-                    <p class="card-subtitle">{{ b.description || 'Code ' + b.code }}</p>
+                    <p class="card-subtitle" style="white-space: pre-line">{{ b.description || 'Code ' + b.code }}</p>
                   </div>
                   @if (auth.estAdmin()) {
                     <div class="card-actions d-flex align-items-center gap-3 flex-shrink-0">
@@ -397,7 +404,7 @@ export class VersionDialogComponent {
                         }
                       </div>
                     }
-                    @if (v.commentaire) { <div class="text-secondary small mt-2"><i class="ti ti-message me-1"></i>{{ v.commentaire }}</div> }
+                    @if (v.commentaire) { <div class="text-secondary small mt-2" style="white-space: pre-line"><i class="ti ti-message me-1"></i>{{ v.commentaire }}</div> }
                   </div>
                 </div>
               }
@@ -412,6 +419,7 @@ export class VersionDialogComponent {
 })
 export class BaremesComponent implements OnInit {
   private readonly api = inject(ApiService);
+  readonly referentiels = inject(Referentiels);
   private readonly dialogue = inject(Dialogue);
   private readonly toasts = inject(Toasts);
   readonly auth = inject(AuthService);
@@ -430,6 +438,7 @@ export class BaremesComponent implements OnInit {
 
   ngOnInit(): void {
     this.charger();
+    void this.referentiels.charger();
     this.api.get<ReferencesBaremes>('redevances/references').then((r) => this.refs.set(r), (e) => this.toasts.erreur(e));
   }
 
@@ -458,7 +467,7 @@ export class BaremesComponent implements OnInit {
   }
 
   tranche(t: TrancheBareme): string {
-    if (t.valeur) return t.critere === 'categorie' ? `Catégorie ${t.valeur}` : t.valeur;
+    if (t.valeur) return t.critere === 'categorie' ? this.referentiels.libelle('categorie_lieu', t.valeur) : t.valeur;
     const u = t.critere === 'surface_m2' ? ' m²' : ' places';
     if (t.borneMin != null && t.borneMax != null) return `de ${t.borneMin} à ${t.borneMax}${u}`;
     return t.borneMin != null ? `à partir de ${t.borneMin}${u}` : `jusqu'à ${t.borneMax}${u}`;

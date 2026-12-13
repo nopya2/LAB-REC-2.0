@@ -5,6 +5,7 @@ import { Subscription, filter } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { Notification } from '../core/models';
 import { NotificationsService } from '../core/notifications.service';
+import { TempsReelService } from '../core/temps-reel.service';
 import { Preferences } from '../core/preferences';
 import { CompteDialogComponent } from '../pages/compte-dialog.component';
 import { Dialogue } from '../ui/dialogue';
@@ -137,6 +138,20 @@ const COULEURS_NIVEAU: Record<Notification['niveau'], string> = {
                 <a href="#" class="ms-auto small" (click)="$event.preventDefault(); notifs.toutMarquerLu()">Tout marquer comme lu</a>
               }
             </div>
+            <div class="px-3 py-2 border-bottom small d-flex align-items-center gap-2 text-secondary">
+              @switch (tempsReel.etat()) {
+                @case ('connecte') { <span class="status-dot status-dot-animated status-green"></span>Alertes des appareils en temps réel }
+                @case ('connexion') { <span class="status-dot status-yellow"></span>Connexion au temps réel… }
+                @default { <span class="status-dot status-secondary"></span>Temps réel indisponible : la cloche se met à jour chaque minute }
+              }
+            </div>
+            @if (tempsReel.permission() === 'default') {
+              <div class="px-3 py-2 border-bottom small d-flex align-items-center">
+                <i class="ti ti-bell-ringing me-2 text-primary"></i>
+                <span class="me-auto">Être prévenu même quand l'onglet est en arrière-plan</span>
+                <button type="button" class="btn btn-sm btn-primary ms-2" (click)="tempsReel.demanderPermission()">Activer</button>
+              </div>
+            }
             <div class="list-group list-group-flush list-group-hoverable lr-liste-notifs">
               @for (n of notifs.liste(); track n.id) {
                 <a href="#" class="list-group-item" (click)="$event.preventDefault(); notifs.ouvrir(n)">
@@ -200,6 +215,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   readonly auth = inject(AuthService);
   readonly pref = inject(Preferences);
   readonly notifs = inject(NotificationsService);
+  readonly tempsReel = inject(TempsReelService);
   private readonly dialogue = inject(Dialogue);
   private readonly toasts = inject(Toasts);
 
@@ -219,6 +235,7 @@ export class ShellComponent implements OnInit, OnDestroy {
       id: 'terrain', libelle: 'Terrain', icone: 'ti-map-pin', liens: [
         { route: '/lieux', libelle: 'Lieux', icone: 'ti-building-store' },
         { route: '/appareils', libelle: 'Appareils', icone: 'ti-device-mobile' },
+        { route: '/couverture', libelle: 'Couverture', icone: 'ti-clock-check' },
       ],
     },
     {
@@ -234,6 +251,7 @@ export class ShellComponent implements OnInit, OnDestroy {
       id: 'administration', libelle: 'Administration', icone: 'ti-shield-lock', admin: true, liens: [
         { route: '/utilisateurs', libelle: 'Utilisateurs', icone: 'ti-users' },
         { route: '/reglages', libelle: 'Réglages', icone: 'ti-adjustments' },
+        { route: '/referentiels', libelle: 'Référentiels', icone: 'ti-list-details' },
         { route: '/journal', libelle: 'Journal d\'audit', icone: 'ti-history' },
       ],
     },
@@ -277,6 +295,7 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.notifs.demarrer();
+    this.tempsReel.demarrer();
     this.ouvrirGroupeCourant();
     this.navigation = this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe((e) => {
       this.url.set((e as NavigationEnd).urlAfterRedirects);
@@ -286,6 +305,7 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.notifs.arreter();
+    this.tempsReel.arreter();
     this.navigation?.unsubscribe();
   }
 
@@ -310,6 +330,7 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   deconnecter(): void {
     this.notifs.arreter();
+    this.tempsReel.arreter();
     this.auth.deconnecter();
   }
 }

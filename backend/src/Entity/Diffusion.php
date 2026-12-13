@@ -6,6 +6,7 @@ namespace App\Entity;
 
 use ApiPlatform\Doctrine\Orm\Filter\DateFilter;
 use ApiPlatform\Doctrine\Orm\Filter\OrderFilter;
+use ApiPlatform\Doctrine\Orm\Filter\RangeFilter;
 use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
 use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiResource;
@@ -30,9 +31,14 @@ use Symfony\Component\Serializer\Attribute\Groups;
     order: ['debut' => 'DESC'],
     paginationClientItemsPerPage: true,
 )]
-#[ApiFilter(SearchFilter::class, properties: ['oeuvre' => 'exact', 'lieu' => 'exact', 'appareil' => 'exact'])]
+#[ApiFilter(SearchFilter::class, properties: [
+    'oeuvre' => 'exact', 'lieu' => 'exact', 'appareil' => 'exact',
+    'lieu.type' => 'exact', 'lieu.ville' => 'ipartial', 'oeuvre.artiste' => 'ipartial',
+    'oeuvre.origine' => 'exact', 'oeuvre.genre' => 'exact', 'oeuvre.langue' => 'exact',
+])]
 #[ApiFilter(DateFilter::class, properties: ['debut'])]
-#[ApiFilter(OrderFilter::class, properties: ['debut', 'scoreConfiance', 'nbDetections'])]
+#[ApiFilter(RangeFilter::class, properties: ['scoreConfiance', 'nbDetections', 'dureeSecondes'])]
+#[ApiFilter(OrderFilter::class, properties: ['debut', 'scoreConfiance', 'nbDetections', 'dureeSecondes', 'oeuvre.titre', 'lieu.nom'])]
 class Diffusion
 {
     #[ORM\Id]

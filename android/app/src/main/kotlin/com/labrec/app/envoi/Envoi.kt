@@ -45,6 +45,9 @@ data class Fenetre(
     val offsets: List<Int>,
 )
 
+/** Résultat d'un envoi : la ligne d'historique créée et la réponse du serveur (null = mise en file). */
+data class Traite(val historiqueId: Long, val reponse: MatchReponse?)
+
 /**
  * Envoi des empreintes : direct si possible (résultat immédiat à l'écran), sinon mise en
  * file Room et envoi différé par WorkManager dès que le réseau revient. Le serveur est
@@ -58,7 +61,7 @@ class Envoi(private val context: Context, private val api: Api, private val pref
     private val verrouFile = Mutex()
     private val portee = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    suspend fun traiter(f: Fenetre): MatchReponse? {
+    suspend fun traiter(f: Fenetre): Traite {
         val hid = db.historique().ajouter(Historique(captureLe = f.captureLe, lieuNom = f.lieuNom, statut = Statut.EN_ATTENTE, nbHashes = f.hashes.size))
         return try {
             val r = api.match(requete(f.lieuId, f.captureLe, f.dureeSecondes, f.latitude, f.longitude, f.algoVersion, f.hashes, f.offsets))
@@ -74,7 +77,7 @@ class Envoi(private val context: Context, private val api: Api, private val pref
                     }
                 }
             }
-            r
+            Traite(hid, r)
         } catch (e: ApiException) {
             if (e.definitive) {
                 db.historique().maj(hid, Statut.ERREUR, null, null, 0, 0.0, false, e.message)
@@ -82,7 +85,7 @@ class Envoi(private val context: Context, private val api: Api, private val pref
                 if (e.code == 401) sessionExpiree.value = true
                 mettreEnFile(f, hid, e.message)
             }
-            null
+            Traite(hid, null)
         }
     }
 

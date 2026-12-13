@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Clés de configuration gérée lues par Gestion.kt ; le MDM (Headwind, Scalefusion, Intune…) les affiche avec ces libellés. -->
+<restrictions xmlns:android="http://schemas.android.com/apk/res/android">
+    <restriction
+        android:key="serveur"
+        android:restrictionType="string"
+        android:title="@string/mdm_serveur"
+        android:description="@string/mdm_serveur_desc" />
+    <restriction
+        android:key="codeEnrolement"
+        android:restrictionType="string"
+        android:title="@string/mdm_code"
+        android:description="@string/mdm_code_desc" />
+    <restriction
+        android:key="modeKiosque"
+        android:restrictionType="bool"
+        android:defaultValue="false"
+        android:title="@string/mdm_kiosque"
+        android:description="@string/mdm_kiosque_desc" />
+    <restriction
+        android:key="demarrageAuto"
+        android:restrictionType="bool"
+        android:defaultValue="false"
+        android:title="@string/mdm_demarrage"
+        android:description="@string/mdm_demarrage_desc" />
+</restrictions>

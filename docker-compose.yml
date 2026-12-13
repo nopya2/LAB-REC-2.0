@@ -13,6 +13,13 @@ x-backend-env: &backend-env
   AUDIO_STORAGE_DIR: /srv/backend/var/storage/audio
   DB_HOST: database
   POSTGRES_USER: labrec
+  # Temps réel (alertes des appareils inactifs) : Symfony publie sur le hub par le réseau interne ;
+  # le navigateur s'y abonne via Nginx, sur la même origine que le backoffice.
+  MERCURE_URL: http://mercure/.well-known/mercure
+  MERCURE_PUBLIC_URL: http://localhost:8080/.well-known/mercure
+  MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET:-labrec-mercure-change-moi-0123456789abcdef}
+  MERCURE_JWT_ISSUER: labrec
+  JWT_TTL_APPAREIL: ${JWT_TTL_APPAREIL:-2592000}   # jetons des téléphones : 30 jours
 
 services:
   database:
@@ -57,6 +64,19 @@ services:
       php: { condition: service_started }
     restart: unless-stopped
 
+  # Hub Mercure : pousse les alertes temps réel au backoffice. Version 0.16 épinglée : protocole « 0.x »
+  # (paramètre topic, cookie mercureAuthorization), utilisable en HTTP simple sur le réseau local.
+  mercure:
+    image: dunglas/mercure:v0.16
+    environment:
+      SERVER_NAME: ':80'
+      MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_JWT_SECRET:-labrec-mercure-change-moi-0123456789abcdef}
+      MERCURE_SUBSCRIBER_JWT_KEY: ${MERCURE_JWT_SECRET:-labrec-mercure-change-moi-0123456789abcdef}
+    volumes:
+      - mercure_data:/data
+      - mercure_config:/config
+    restart: unless-stopped
+
   nginx:
     build: { context: ., dockerfile: docker/nginx/Dockerfile }
     ports:
@@ -66,6 +86,7 @@ services:
       - bundles:/srv/backend/public/bundles:ro
     depends_on:
       - php
+      - mercure
 
 volumes:
   db_data:
@@ -73,3 +94,5 @@ volumes:
   jwt:
   demo:
   bundles:
+  mercure_data:
+  mercure_config:

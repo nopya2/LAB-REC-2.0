@@ -38,12 +38,14 @@ fun LabRecRoot(c: Conteneur) {
     var onglet by rememberSaveable { mutableStateOf(Onglet.ECOUTE) }
     var confirmerDeconnexion by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
+    val config by c.gestion.config.collectAsStateWithLifecycle()
 
     if (session.token == null) {
         LoginScreen(c)
         return
     }
-    if (session.lieuId == null || onglet == Onglet.LIEU) {
+    // Téléphone enrôlé : son lieu est fixé par l'administrateur, il ne le choisit qu'une fois si le code n'en prévoyait pas.
+    if (session.lieuId == null || (onglet == Onglet.LIEU && !session.appareil)) {
         LieuScreen(c, ecouteActive = etat.actif, onChoisi = { onglet = Onglet.ECOUTE }, onRetour = if (session.lieuId != null) ({ onglet = Onglet.ECOUTE }) else null)
         return
     }
@@ -54,7 +56,10 @@ fun LabRecRoot(c: Conteneur) {
                 title = { TitreMarque() },
                 colors = couleursBarre(),
                 actions = {
-                    IconButton(onClick = { confirmerDeconnexion = true }) { Icon(Icons.Default.ExitToApp, "Se déconnecter") }
+                    // En kiosque, le téléphone reste connecté : pas de déconnexion sur place.
+                    if (!config.modeKiosque) {
+                        IconButton(onClick = { confirmerDeconnexion = true }) { Icon(Icons.Default.ExitToApp, "Se déconnecter") }
+                    }
                 },
             )
         },
@@ -62,7 +67,9 @@ fun LabRecRoot(c: Conteneur) {
             NavigationBar {
                 NavigationBarItem(onglet == Onglet.ECOUTE, { onglet = Onglet.ECOUTE }, { Icon(Icons.Default.Home, null) }, label = { Text("Écoute") })
                 NavigationBarItem(onglet == Onglet.HISTORIQUE, { onglet = Onglet.HISTORIQUE }, { Icon(Icons.Default.List, null) }, label = { Text("Historique") })
-                NavigationBarItem(false, { onglet = Onglet.LIEU }, { Icon(Icons.Default.Place, null) }, label = { Text("Lieu") })
+                if (!session.appareil) {
+                    NavigationBarItem(false, { onglet = Onglet.LIEU }, { Icon(Icons.Default.Place, null) }, label = { Text("Lieu") })
+                }
             }
         },
     ) { padding ->

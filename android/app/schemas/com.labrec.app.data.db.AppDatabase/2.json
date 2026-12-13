@@ -1,0 +1,254 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "fc525d80e93cc28c35f8c8a1e22f48bb",
+    "entities": [
+      {
+        "tableName": "capture_en_attente",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `lieuId` INTEGER NOT NULL, `lieuNom` TEXT NOT NULL, `captureLe` INTEGER NOT NULL, `dureeSecondes` REAL NOT NULL, `latitude` REAL, `longitude` REAL, `algoVersion` INTEGER NOT NULL, `empreintes` BLOB NOT NULL, `tentatives` INTEGER NOT NULL, `derniereErreur` TEXT, `historiqueId` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lieuId",
+            "columnName": "lieuId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lieuNom",
+            "columnName": "lieuNom",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "captureLe",
+            "columnName": "captureLe",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dureeSecondes",
+            "columnName": "dureeSecondes",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "latitude",
+            "columnName": "latitude",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "longitude",
+            "columnName": "longitude",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "algoVersion",
+            "columnName": "algoVersion",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "empreintes",
+            "columnName": "empreintes",
+            "affinity": "BLOB",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tentatives",
+            "columnName": "tentatives",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "derniereErreur",
+            "columnName": "derniereErreur",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "historiqueId",
+            "columnName": "historiqueId",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "historique",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `captureLe` INTEGER NOT NULL, `lieuNom` TEXT NOT NULL, `statut` TEXT NOT NULL, `titre` TEXT, `artiste` TEXT, `score` INTEGER NOT NULL, `confiance` REAL NOT NULL, `nbHashes` INTEGER NOT NULL, `nouvelleDiffusion` INTEGER NOT NULL, `message` TEXT, `titreLocal` TEXT DEFAULT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "captureLe",
+            "columnName": "captureLe",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lieuNom",
+            "columnName": "lieuNom",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "statut",
+            "columnName": "statut",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titre",
+            "columnName": "titre",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "artiste",
+            "columnName": "artiste",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "score",
+            "columnName": "score",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "confiance",
+            "columnName": "confiance",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nbHashes",
+            "columnName": "nbHashes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nouvelleDiffusion",
+            "columnName": "nouvelleDiffusion",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "message",
+            "columnName": "message",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "titreLocal",
+            "columnName": "titreLocal",
+            "affinity": "TEXT",
+            "defaultValue": "NULL"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "diffusion_locale",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `lieuId` INTEGER NOT NULL, `oeuvreId` INTEGER NOT NULL, `titre` TEXT NOT NULL, `artiste` TEXT NOT NULL, `debut` INTEGER NOT NULL, `fin` INTEGER NOT NULL, `nbDetections` INTEGER NOT NULL, `horsLigne` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lieuId",
+            "columnName": "lieuId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "oeuvreId",
+            "columnName": "oeuvreId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titre",
+            "columnName": "titre",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "artiste",
+            "columnName": "artiste",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "debut",
+            "columnName": "debut",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fin",
+            "columnName": "fin",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nbDetections",
+            "columnName": "nbDetections",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "horsLigne",
+            "columnName": "horsLigne",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_diffusion_locale_lieuId_oeuvreId_debut",
+            "unique": false,
+            "columnNames": [
+              "lieuId",
+              "oeuvreId",
+              "debut"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_diffusion_locale_lieuId_oeuvreId_debut` ON `${TABLE_NAME}` (`lieuId`, `oeuvreId`, `debut`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'fc525d80e93cc28c35f8c8a1e22f48bb')"
+    ]
+  }
+}

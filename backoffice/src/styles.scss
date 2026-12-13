@@ -53,6 +53,8 @@
   --lr-survol: color-mix(in oklab, var(--lr-barre) 7%, transparent);
   /* Catégorielle (ordre fixe, validée daltonisme + contraste ; 6 teintes au plus, au-delà : gris « autres »). */
   --lr-cat-1: #1259a8; --lr-cat-2: #e8731a; --lr-cat-3: #1f7a4d; --lr-cat-4: #8b5cf6; --lr-cat-5: #d6336c; --lr-cat-6: #0ea5b7;
+  /* Part « non renseignée » d'une répartition : gris neutre, jamais une couleur de série. */
+  --lr-non-renseigne: #c3cbd5;
 }
 
 /* Thème sombre : mêmes rôles, teintes éclaircies pour tenir les contrastes sur fond nuit. */
@@ -79,6 +81,7 @@
   --lr-barre: #5a9ae6;
   --lr-barre-survol: #8ab8ee;
   --lr-cat-1: #4a8ee0; --lr-cat-2: #e8731a; --lr-cat-3: #2e9a63; --lr-cat-4: #9575f0; --lr-cat-5: #e0457e; --lr-cat-6: #1d9fb2;
+  --lr-non-renseigne: #4f5b6b;
   --lr-texte: #e6eaf0;
   --lr-texte-2: #9aa7b8;
 }

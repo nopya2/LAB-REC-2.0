@@ -66,6 +66,16 @@ import { Toasts } from '../ui/toasts';
                 @for (r of groupe('repartition.'); track r.cle) { <ng-container *ngTemplateOutlet="champ; context: { $implicit: r }" /> }
               </div>
             </div>
+            <div class="card mt-3">
+              <div class="card-header"><h3 class="card-title"><i class="ti ti-heartbeat me-2"></i>Surveillance des appareils</h3></div>
+              <div class="card-body">
+                <p class="text-secondary">
+                  Chaque téléphone en écoute envoie un signal de vie par minute. Sans signal pendant ce délai, il passe « inactif »
+                  et une alerte s'affiche en temps réel dans le backoffice. Un arrêt volontaire de l'écoute ne déclenche pas d'alerte.
+                </p>
+                @for (r of groupe('surveillance.'); track r.cle) { <ng-container *ngTemplateOutlet="champ; context: { $implicit: r }" /> }
+              </div>
+            </div>
           </div>
           <div class="col-lg-4">
             <div class="card">

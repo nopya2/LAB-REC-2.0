@@ -8,6 +8,7 @@ use App\Comptage\DiffusionStore;
 use App\Entity\Diffusion;
 use App\Entity\Lieu;
 use App\Entity\Oeuvre;
+use App\Statistiques\CriteresJournal;
 use App\Statistiques\FiltreStats;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
@@ -147,17 +148,55 @@ class DiffusionRepository extends ServiceEntityRepository implements DiffusionSt
         return array_map(static fn (array $r) => ['periode' => $r['periode'], 'diffusions' => (int) $r['n']], $rows);
     }
 
-    /** @return iterable<Diffusion> */
-    public function pourExport(FiltreStats $f): iterable
+    /**
+     * Heures de pointe : diffusions par jour de la semaine (1 = lundi … 7 = dimanche) et heure, en heure locale.
+     *
+     * @return list<array{jour:int,heure:int,diffusions:int}>
+     */
+    public function parJourEtHeure(FiltreStats $f): array
     {
-        return $this->filtrer($f)
+        [$where, $params] = $this->filtreSql($f);
+        $params['fuseau'] = $f->fuseau->getName();
+        $sql = "SELECT EXTRACT(ISODOW FROM l.t)::int AS jour, EXTRACT(HOUR FROM l.t)::int AS heure, COUNT(*) AS n
+                  FROM diffusion d, LATERAL (SELECT (d.debut AT TIME ZONE 'UTC') AT TIME ZONE :fuseau AS t) l
+                 WHERE $where GROUP BY 1, 2 ORDER BY 1, 2";
+        $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative($sql, $params);
+
+        return array_map(static fn (array $r) => ['jour' => (int) $r['jour'], 'heure' => (int) $r['heure'], 'diffusions' => (int) $r['n']], $rows);
+    }
+
+    /**
+     * Diffusions comptées selon une caractéristique de l'œuvre (origine, genre ou langue) ; cle null = non renseigné.
+     *
+     * @return list<array{cle: ?string, diffusions: int}>
+     */
+    public function parCaracteristiqueOeuvre(FiltreStats $f, string $colonne): array
+    {
+        if (!\in_array($colonne, ['origine', 'genre', 'langue'], true)) {
+            throw new \InvalidArgumentException($colonne);
+        }
+        [$where, $params] = $this->filtreSql($f);
+        $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(
+            "SELECT o.$colonne AS cle, COUNT(*) AS n FROM diffusion d JOIN oeuvre o ON o.id = d.oeuvre_id
+              WHERE $where GROUP BY o.$colonne ORDER BY n DESC, cle",
+            $params,
+        );
+
+        return array_map(static fn (array $r) => ['cle' => $r['cle'], 'diffusions' => (int) $r['n']], $rows);
+    }
+
+    /** @return iterable<Diffusion> */
+    public function pourExport(FiltreStats $f, ?CriteresJournal $c = null): iterable
+    {
+        $qb = $this->filtrer($f)
             ->addSelect('o', 'l', 'a')
             ->join('d.oeuvre', 'o')
             ->join('d.lieu', 'l')
             ->leftJoin('d.appareil', 'a')
-            ->orderBy('d.debut', 'ASC')
-            ->getQuery()
-            ->toIterable();
+            ->orderBy('d.debut', 'ASC');
+        $c?->appliquer($qb);
+
+        return $qb->getQuery()->toIterable();
     }
 
     private function filtrer(FiltreStats $f): QueryBuilder

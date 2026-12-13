@@ -34,6 +34,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import android.content.Intent
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +67,10 @@ fun EcouteScreen(c: Conteneur, modifier: Modifier, onChangerLieu: () -> Unit) {
     val enAttente by c.db.captures().nombre().collectAsStateWithLifecycle(0)
     val dernier by c.db.historique().dernierReconnu().collectAsStateWithLifecycle(null)
     val sessionExpiree by c.envoi.sessionExpiree.collectAsStateWithLifecycle()
+    val catalogue by c.catalogue.info.collectAsStateWithLifecycle()
+    val debutJour = remember { java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toEpochSecond() }
+    val diffusionsJour by c.db.diffusionsLocales().depuis(debutJour).collectAsStateWithLifecycle(emptyList())
+    LaunchedEffect(Unit) { c.catalogue.charger() }
     var refusMicro by remember { mutableStateOf(false) }
     var maintenant by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { maintenant = System.currentTimeMillis(); delay(1000) } }
@@ -90,6 +98,19 @@ fun EcouteScreen(c: Conteneur, modifier: Modifier, onChangerLieu: () -> Unit) {
         }
     }
 
+    // Téléphone géré (MDM) : l'écoute démarre seule dès que le lieu est connu, sans intervention sur place.
+    val config by c.gestion.config.collectAsStateWithLifecycle()
+    LaunchedEffect(session.lieuId, config.demarrageAuto, config.modeKiosque) {
+        if ((config.demarrageAuto || config.modeKiosque) && session.lieuId != null && !c.etat.etat.value.actif) demarrer()
+    }
+    // Économie de batterie : Android peut suspendre l'écoute ; à désactiver pour LAB REC (ou par le MDM).
+    val power = remember { context.getSystemService(PowerManager::class.java) }
+    var economieActive by remember { mutableStateOf(!power.isIgnoringBatteryOptimizations(context.packageName)) }
+    LifecycleResumeEffect(Unit) {
+        economieActive = !power.isIgnoringBatteryOptimizations(context.packageName)
+        onPauseOrDispose { }
+    }
+
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -101,16 +122,32 @@ fun EcouteScreen(c: Conteneur, modifier: Modifier, onChangerLieu: () -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text("Lieu", style = MaterialTheme.typography.labelMedium, color = Ardoise)
                     Text(session.lieuNom ?: "—", style = MaterialTheme.typography.titleMedium)
+                    if (session.appareil) Text("Affecté par l'administrateur", style = MaterialTheme.typography.bodySmall, color = Ardoise)
                 }
-                TextButton(onClick = onChangerLieu, enabled = !etat.actif) { Text("Changer") }
+                if (!session.appareil) TextButton(onClick = onChangerLieu, enabled = !etat.actif) { Text("Changer") }
             }
         }
 
         if (sessionExpiree) {
-            Alerte("Session expirée : les fenêtres sont gardées en file. Déconnectez-vous puis reconnectez-vous pour les envoyer.")
+            Alerte(
+                if (session.appareil) "Ce téléphone a été révoqué ou son jeton a expiré : les fenêtres sont gardées en file. Demandez un nouveau code d'enrôlement à un administrateur."
+                else "Session expirée : les fenêtres sont gardées en file. Déconnectez-vous puis reconnectez-vous pour les envoyer.",
+            )
+        }
+        if (economieActive) {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Optimisation de la batterie active", fontWeight = FontWeight.Bold)
+                    Text("Android peut mettre l'écoute en pause pour économiser la batterie. Choisissez « Toutes les applis », puis LAB REC › « Ne pas optimiser ».", style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = {
+                        runCatching { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+                    }) { Text("Ouvrir les réglages") }
+                }
+            }
         }
         if (refusMicro) Alerte("LAB REC a besoin du micro pour écouter la musique du lieu. Aucun son n'est envoyé : seulement des empreintes.")
         etat.erreur?.let { Alerte(it) }
+        if (etat.actif) etat.alerte?.let { Alerte(it) }
 
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Button(
@@ -169,6 +206,52 @@ fun EcouteScreen(c: Conteneur, modifier: Modifier, onChangerLieu: () -> Unit) {
                         color = Ardoise, style = MaterialTheme.typography.bodySmall,
                     )
                 }
+            }
+        }
+
+        etat.dernierLocal?.let { titre ->
+            if ((etat.dernierLocalLe ?: 0) > (etat.dernierResultatLe ?: 0)) {
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = OrangePale)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Reconnu sur le téléphone (hors ligne)", style = MaterialTheme.typography.labelMedium, color = OrangeTexte)
+                        Text(titre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            "${heure(etat.dernierLocalLe ?: 0)} · provisoire : le serveur confirmera au retour du réseau",
+                            color = Ardoise, style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Compteur du téléphone — aujourd'hui", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = Ardoise)
+                    Text("${diffusionsJour.size}", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+                }
+                val horsLigne = diffusionsJour.count { it.horsLigne }
+                Text(
+                    if (diffusionsJour.isEmpty()) "Aucune diffusion comptée aujourd'hui."
+                    else "diffusion(s) comptée(s)" + if (horsLigne > 0) ", dont $horsLigne hors ligne (à confirmer par le serveur)" else "",
+                    color = Ardoise, style = MaterialTheme.typography.bodySmall,
+                )
+                diffusionsJour.take(5).forEach { d ->
+                    Text(
+                        "${heure(d.debut * 1000).substring(6, 11)}  ${d.titre} — ${d.artiste}" + if (d.horsLigne) "  ⦿ hors ligne" else "",
+                        style = MaterialTheme.typography.bodySmall, maxLines = 1,
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    when {
+                        catalogue.nbOeuvres > 0 -> "Catalogue embarqué : ${catalogue.nbOeuvres} titres" +
+                            if (catalogue.verifieLe > 0) ", vérifié le ${heure(catalogue.verifieLe).substring(0, 11)}" else ""
+                        catalogue.erreur != null -> "Catalogue embarqué indisponible : ${catalogue.erreur}"
+                        else -> "Catalogue embarqué : pas encore téléchargé (nécessaire pour compter hors ligne)"
+                    },
+                    color = if (catalogue.nbOeuvres > 0) Ardoise else OrangeTexte, style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
 

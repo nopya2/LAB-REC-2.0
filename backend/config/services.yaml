@@ -25,5 +25,16 @@ services:
             - '../src/Redevance/Periode.php'
             - '../src/Redevance/ResultatCalcul.php'
             - '../src/Redevance/RegleMetierException.php'
+            - '../src/Surveillance/SignalAppareil.php'
+            - '../src/TempsReel/DiffuseurMemoire.php'
 
     App\Comptage\DiffusionStore: '@App\Repository\DiffusionRepository'
+
+    # Temps réel : hub Mercure ; en test, publications gardées en mémoire.
+    App\TempsReel\Diffuseur: '@App\TempsReel\MercureDiffuseur'
+
+when@test:
+    services:
+        App\TempsReel\DiffuseurMemoire:
+            public: true
+        App\TempsReel\Diffuseur: '@App\TempsReel\DiffuseurMemoire'

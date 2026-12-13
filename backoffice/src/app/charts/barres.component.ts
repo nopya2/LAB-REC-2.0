@@ -1,11 +1,14 @@
 import { Component, computed, input, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 
 export interface Barre {
   libelle: string;
   sous?: string;
   valeur: number;
   detail?: string;
+  /** Lien vers la fiche (œuvre, lieu) : le libellé devient cliquable. */
+  lien?: string;
 }
 
 /**
@@ -16,7 +19,7 @@ export interface Barre {
 @Component({
   selector: 'lr-barres',
   standalone: true,
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, RouterLink],
   template: `
     @if (items().length === 0) {
       <div class="vide">{{ vide() }}</div>
@@ -25,7 +28,7 @@ export interface Barre {
         @for (b of items(); track $index) {
           <li class="ligne" (mouseenter)="survol.set($index)" (mouseleave)="survol.set(null)" [class.survol]="survol() === $index">
             <div class="noms">
-              <span class="libelle">{{ b.libelle }}</span>
+              @if (b.lien) { <a class="libelle" [routerLink]="b.lien">{{ b.libelle }}</a> } @else { <span class="libelle">{{ b.libelle }}</span> }
               @if (b.sous) { <span class="sous">{{ b.sous }}</span> }
             </div>
             <div class="piste">

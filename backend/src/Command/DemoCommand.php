@@ -30,6 +30,20 @@ final class DemoCommand extends Command
         ['Port-Gentil Funk', 'Les Transformées'], ['Mont-Bouët Express', 'Hash & Pics'], ['Bord de Mer Blues', 'Trame 256'], ['Owendo Danse', 'Les Échantillons'],
     ];
 
+    /** Classement fictif des morceaux de démo [origine, genre, langue], pour la carte « Répertoire diffusé ». */
+    public const CLASSEMENT = [
+        ['national', 'afro_pop', 'fr'], ['national', 'coupe_decale', 'fr'], ['national', 'traditionnel', 'myene'],
+        ['national', 'rumba', 'fang'], ['etranger', 'afrobeats', 'en'], ['etranger', 'ndombolo', 'lingala'],
+        ['national', 'electro', 'instrumental'], ['etranger', 'hip_hop', 'fr'], ['etranger', 'jazz', 'en'], ['national', 'zouk', 'punu'],
+    ];
+
+    /** Complète le classement d'un morceau de démo sans écraser ce qu'un administrateur a saisi. */
+    public static function classer(Oeuvre $o, int $i): void
+    {
+        [$origine, $genre, $langue] = self::CLASSEMENT[$i % \count(self::CLASSEMENT)];
+        $o->setOrigine($o->getOrigine() ?? $origine)->setGenre($o->getGenre() ?? $genre)->setLangue($o->getLangue() ?? $langue);
+    }
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly Indexer $indexer,
@@ -56,6 +70,7 @@ final class DemoCommand extends Command
             $o = $this->em->getRepository(Oeuvre::class)->findOneBy(['titre' => $titre, 'artiste' => $artiste])
                 ?? (new Oeuvre())->setTitre($titre)->setArtiste($artiste)->setAlbum('Démo LAB REC')
                     ->setIsrc(sprintf('GAL%02d26%05d', 0, $i + 1));
+            self::classer($o, $i);
             $this->em->persist($o);
             $this->em->flush();
             $pcm = SongSynth::song(100 + $i, $duree);

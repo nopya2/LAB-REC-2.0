@@ -14,17 +14,21 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use App\Couverture\Horaires;
 use App\Repository\LieuRepository;
+use App\Validator\CodeReferentiel;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /** Un établissement qui diffuse de la musique : bar, snack-bar, maquis, restaurant, boîte de nuit… */
 #[ORM\Entity(repositoryClass: LieuRepository::class)]
 #[ApiResource(
     operations: [
-        new GetCollection(uriTemplate: '/lieux'),
-        new Get(uriTemplate: '/lieux/{id}'),
+        // Lecture ouverte aux téléphones enrôlés : leur seul lieu (LieuDuTelephoneExtension), ou les lieux actifs tant qu'il n'est pas fixé.
+        new GetCollection(uriTemplate: '/lieux', security: "is_granted('ROLE_APPAREIL')"),
+        new Get(uriTemplate: '/lieux/{id}', security: "is_granted('ROLE_APPAREIL')"),
         new Post(uriTemplate: '/lieux'),
         new Patch(uriTemplate: '/lieux/{id}'),
         new Delete(uriTemplate: '/lieux/{id}', security: "is_granted('ROLE_ADMIN')"),
@@ -43,7 +47,6 @@ class Lieu
     public const TYPES = ['bar', 'snack_bar', 'maquis', 'restaurant', 'boite_de_nuit', 'hotel', 'commerce', 'autre'];
 
     /** Catégorie de l'établissement (standing), utilisée par les barèmes « selon des critères ». */
-    public const CATEGORIES = ['A', 'B', 'C'];
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -98,8 +101,9 @@ class Lieu
     #[Groups(['lieu:read', 'lieu:write'])]
     private ?string $quartier = null;
 
-    #[ORM\Column(length: 1, nullable: true)]
-    #[Assert\Choice(choices: self::CATEGORIES, message: 'Catégorie : A, B ou C.')]
+    /** Code de la liste « catégories de lieu » (Referentiel), géré par l'administrateur. */
+    #[ORM\Column(length: 20, nullable: true)]
+    #[CodeReferentiel(type: Referentiel::CATEGORIE_LIEU, liste: 'des catégories de lieu')]
     #[Groups(['lieu:read', 'lieu:write'])]
     private ?string $categorie = null;
 
@@ -134,6 +138,18 @@ class Lieu
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     #[Groups(['lieu:read', 'lieu:write'])]
     private ?Bareme $baremeImpose = null;
+
+    /**
+     * Heures d'ouverture, pour l'indicateur de couverture : jour ISO (1 = lundi … 7 = dimanche) → plages
+     * [« HH:MM », « HH:MM »] ; une fin avant le début passe minuit. null = non renseignées.
+     *
+     * @var array<string, list<array{0: string, 1: string}>>|null
+     */
+    #[ORM\Column(type: 'json', nullable: true)]
+    #[Groups(['lieu:read', 'lieu:write'])]
+    private ?array $horaires = null;
+
+    private ?string $erreurHoraires = null;
 
     #[ORM\Column]
     #[Groups(['lieu:read'])]
@@ -276,7 +292,7 @@ class Lieu
 
     public function setCategorie(?string $categorie): static
     {
-        $this->categorie = $categorie === null || $categorie === '' ? null : strtoupper($categorie);
+        $this->categorie = $categorie === null || trim($categorie) === '' ? null : trim($categorie);
 
         return $this;
     }
@@ -363,6 +379,32 @@ class Lieu
         $this->baremeImpose = $bareme;
 
         return $this;
+    }
+
+    /** @return array<string, list<array{0: string, 1: string}>>|null */
+    public function getHoraires(): ?array
+    {
+        return $this->horaires;
+    }
+
+    public function setHoraires(mixed $horaires): static
+    {
+        try {
+            $this->horaires = Horaires::normaliser($horaires);
+            $this->erreurHoraires = null;
+        } catch (\InvalidArgumentException $e) {
+            $this->erreurHoraires = $e->getMessage();
+        }
+
+        return $this;
+    }
+
+    #[Assert\Callback]
+    public function validerHoraires(ExecutionContextInterface $contexte): void
+    {
+        if ($this->erreurHoraires !== null) {
+            $contexte->buildViolation($this->erreurHoraires)->atPath('horaires')->addViolation();
+        }
     }
 
     /**

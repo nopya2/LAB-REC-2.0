@@ -8,11 +8,14 @@ import { Bareme, Lieu, TYPES_LIEU } from '../core/models';
 import { DONNEES_DIALOGUE, Dialogue, DialogueRef, EnteteDialogueComponent } from '../ui/dialogue';
 import { Page, PaginationComponent } from '../ui/pagination.component';
 import { Toasts } from '../ui/toasts';
+import { Referentiels } from '../core/referentiels.service';
+
+const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 
 @Component({
   selector: 'lr-lieu-dialog',
   standalone: true,
-  imports: [ReactiveFormsModule, EnteteDialogueComponent],
+  imports: [ReactiveFormsModule, FormsModule, EnteteDialogueComponent],
   template: `
     <lr-entete-dialogue [titre]="data ? 'Modifier le lieu' : 'Nouveau lieu'" />
     <div class="modal-body">
@@ -66,7 +69,7 @@ import { Toasts } from '../ui/toasts';
             <label class="form-label" for="l-cat">Catégorie</label>
             <select id="l-cat" class="form-select" formControlName="categorie">
               <option [ngValue]="null">Non classé</option>
-              @for (c of ['A', 'B', 'C']; track c) { <option [ngValue]="c">Catégorie {{ c }}</option> }
+              @for (c of referentiels.options('categorie_lieu', data?.categorie); track c.code) { <option [ngValue]="c.code">{{ c.libelle }}{{ c.actif ? '' : ' (désactivée)' }}</option> }
             </select>
           </div>
           <div class="col-md-4">
@@ -100,6 +103,43 @@ import { Toasts } from '../ui/toasts';
           </div>
 
           <div class="col-12">
+            <div class="d-flex align-items-center mb-2">
+              <span class="form-label m-0">Heures d'ouverture</span>
+              <button type="button" class="btn btn-sm btn-ghost-primary ms-auto" (click)="copierLundi()" title="Appliquer les horaires du lundi aux autres jours">
+                <i class="ti ti-copy me-1"></i>Lundi sur tous les jours
+              </button>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-sm table-vcenter mb-1">
+                <tbody>
+                  @for (j of horaires; track j.jour) {
+                    <tr>
+                      <td class="w-1 text-nowrap">
+                        <label class="form-check form-switch m-0">
+                          <input class="form-check-input" type="checkbox" [(ngModel)]="j.ouvert" [ngModelOptions]="{ standalone: true }" [attr.aria-label]="'Ouvert le ' + j.libelle" />
+                          <span class="form-check-label">{{ j.libelle }}</span>
+                        </label>
+                      </td>
+                      @if (j.ouvert) {
+                        <td><input type="time" class="form-control form-control-sm" [(ngModel)]="j.debut" [ngModelOptions]="{ standalone: true }" [attr.aria-label]="'Ouverture le ' + j.libelle" /></td>
+                        <td class="w-1 text-secondary">à</td>
+                        <td><input type="time" class="form-control form-control-sm" [(ngModel)]="j.fin" [ngModelOptions]="{ standalone: true }" [attr.aria-label]="'Fermeture le ' + j.libelle" /></td>
+                        <td class="w-1 text-secondary small text-nowrap">{{ j.fin && j.debut && j.fin <= j.debut ? 'le lendemain' : '' }}</td>
+                      } @else {
+                        <td colspan="4" class="text-secondary small">Fermé</td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <div class="form-hint">
+              Servent à l'indicateur de couverture (heures écoutées / heures d'ouverture). Une fermeture plus tôt que
+              l'ouverture passe minuit. Tous les jours fermés : horaires non renseignés.
+            </div>
+          </div>
+
+          <div class="col-12">
             <label class="form-check form-switch m-0">
               <input class="form-check-input" type="checkbox" formControlName="actif" />
               <span class="form-check-label">Lieu actif (proposé dans l'appli)</span>
@@ -119,6 +159,7 @@ export class LieuDialogComponent implements OnInit {
   readonly data = inject(DONNEES_DIALOGUE) as Lieu | null;
   readonly ref = inject(DialogueRef<boolean>);
   private readonly api = inject(ApiService);
+  readonly referentiels = inject(Referentiels);
   readonly estAdmin = inject(AuthService).estAdmin();
   readonly baremes = signal<Bareme[]>([]);
   readonly types = Object.entries(TYPES_LIEU);
@@ -145,8 +186,25 @@ export class LieuDialogComponent implements OnInit {
     baremeImpose: [{ value: this.data?.baremeImpose ? `/api/baremes/${this.data.baremeImpose.id}` : (null as string | null), disabled: !this.estAdmin }],
   });
 
+  /** Une plage par jour à l'écran ; d'éventuelles plages supplémentaires (saisies par l'API) sont conservées. */
+  readonly horaires = JOURS.map((libelle, i) => {
+    const plages = this.data?.horaires?.[String(i + 1)] ?? [];
+    return { jour: i + 1, libelle, ouvert: plages.length > 0, debut: plages[0]?.[0] ?? '18:00', fin: plages[0]?.[1] ?? '02:00', autres: plages.slice(1) };
+  });
+
+  copierLundi(): void {
+    const l = this.horaires[0];
+    this.horaires.forEach((j) => Object.assign(j, { ouvert: l.ouvert, debut: l.debut, fin: l.fin }));
+  }
+
+  private horairesSaisis(): Record<string, [string, string][]> | null {
+    if (!this.horaires.some((j) => j.ouvert)) return null;
+    return Object.fromEntries(this.horaires.map((j) => [String(j.jour), j.ouvert && j.debut && j.fin ? [[j.debut, j.fin] as [string, string], ...j.autres] : []]));
+  }
+
   ngOnInit(): void {
     this.api.tout<Bareme>('baremes').then((b) => this.baremes.set(b), () => undefined);
+    void this.referentiels.charger();
   }
 
   maPosition(): void {
@@ -166,7 +224,7 @@ export class LieuDialogComponent implements OnInit {
     const nombre = (x: unknown) => (x === null || x === '' ? null : Number(x));
     const corps: Record<string, unknown> = {
       ...v, latitude: nombre(v.latitude), longitude: nombre(v.longitude), surfaceM2: nombre(v.surfaceM2), nbPlaces: nombre(v.nbPlaces),
-      ville: v.ville || null, quartier: v.quartier || null,
+      ville: v.ville || null, quartier: v.quartier || null, horaires: this.horairesSaisis(),
     };
     if (!this.estAdmin) delete corps['baremeImpose'];
     try {
@@ -230,7 +288,7 @@ export class LieuDialogComponent implements OnInit {
               <tbody>
                 @for (l of lieux(); track l.id) {
                   <tr>
-                    <td><div class="fw-medium">{{ l.nom }}</div><div class="text-secondary small">{{ libelleType(l.type) }}{{ l.categorie ? ' · cat. ' + l.categorie : '' }}@if (l.baremeImpose) { · <span title="Barème imposé">{{ l.baremeImpose.nom }}</span> }</div></td>
+                    <td><a class="fw-medium" [routerLink]="['/lieux', l.id]">{{ l.nom }}</a><div class="text-secondary small">{{ libelleType(l.type) }}{{ l.categorie ? ' · ' + referentiels.libelle('categorie_lieu', l.categorie) : '' }}@if (l.baremeImpose) { · <span title="Barème imposé">{{ l.baremeImpose.nom }}</span> }</div></td>
                     <td>{{ l.adresse ?? '' }}<div class="text-secondary small">{{ zone(l) }}</div></td>
                     <td class="text-secondary small">{{ l.latitude != null ? l.latitude + ', ' + l.longitude : '—' }}</td>
                     <td>{{ l.exploitantNom ?? '—' }}<div class="text-secondary small">{{ l.exploitantTelephone ?? '' }}</div></td>
@@ -266,6 +324,7 @@ export class LieuxComponent implements OnInit {
   private readonly dialogue = inject(Dialogue);
   private readonly toasts = inject(Toasts);
   readonly auth = inject(AuthService);
+  readonly referentiels = inject(Referentiels);
   readonly types = Object.entries(TYPES_LIEU);
   readonly lieux = signal<Lieu[]>([]);
   readonly total = signal(0);
@@ -279,6 +338,7 @@ export class LieuxComponent implements OnInit {
 
   ngOnInit(): void {
     this.charger();
+    void this.referentiels.charger();
   }
 
   zone(l: Lieu): string {

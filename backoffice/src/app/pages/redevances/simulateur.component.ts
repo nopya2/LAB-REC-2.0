@@ -1,12 +1,14 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { Referentiels } from '../../core/referentiels.service';
 import { ApiService } from '../../core/api.service';
 import { messageErreur } from '../../core/auth.interceptor';
 import { MODES_CALCUL, jour, montant } from '../../core/format';
 import { jourLocal } from '../../core/fuseau';
 import { Bareme, Lieu, ResultatSimulation, TYPES_LIEU } from '../../core/models';
 import { Toasts } from '../../ui/toasts';
+import { ChoixRechercheComponent, optionsLieux } from '../../ui/choix-recherche.component';
 
 /**
  * Simulateur : lieu + date → barème applicable, période, montant et détail du calcul. Les caractéristiques du lieu
@@ -15,7 +17,7 @@ import { Toasts } from '../../ui/toasts';
 @Component({
   selector: 'lr-simulateur',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, ChoixRechercheComponent],
   template: `
     <div class="page-header d-print-none">
       <div class="container-xl">
@@ -31,10 +33,7 @@ import { Toasts } from '../../ui/toasts';
               <div class="card-body">
                 <div class="mb-3">
                   <label class="form-label required" for="s-lieu">Lieu</label>
-                  <select id="s-lieu" class="form-select" [(ngModel)]="lieuId" (ngModelChange)="choisirLieu()">
-                    <option [ngValue]="null" disabled>Choisir un lieu…</option>
-                    @for (l of lieux(); track l.id) { <option [ngValue]="l.id">{{ l.nom }} — {{ type(l.type) }}</option> }
-                  </select>
+                  <lr-choix-recherche inputId="s-lieu" [options]="optionsLieux()" [vide]="false" tous="Choisir un lieu…" placeholder="Nom, type ou ville…" [(ngModel)]="lieuId" (ngModelChange)="choisirLieu()" />
                 </div>
                 <div class="row g-3 mb-3">
                   <div class="col-sm-6">
@@ -68,8 +67,8 @@ import { Toasts } from '../../ui/toasts';
                     <div class="col-6">
                       <label class="form-label" for="s-cat">Catégorie</label>
                       <select id="s-cat" class="form-select" [(ngModel)]="h.categorie" (ngModelChange)="simuler()">
-                        <option [ngValue]="undefined">Actuelle ({{ l.categorie ?? '—' }})</option>
-                        @for (c of ['A', 'B', 'C']; track c) { <option [ngValue]="c">{{ c }}</option> }
+                        <option [ngValue]="undefined">Actuelle ({{ l.categorie ? referentiels.libelle('categorie_lieu', l.categorie) : '—' }})</option>
+                        @for (c of referentiels.options('categorie_lieu'); track c.code) { <option [ngValue]="c.code">{{ c.libelle }}</option> }
                       </select>
                     </div>
                     <div class="col-6">
@@ -135,6 +134,7 @@ import { Toasts } from '../../ui/toasts';
 })
 export class SimulateurComponent implements OnInit {
   private readonly api = inject(ApiService);
+  readonly referentiels = inject(Referentiels);
   private readonly toasts = inject(Toasts);
   private readonly route = inject(ActivatedRoute);
   readonly modes = MODES_CALCUL;
@@ -143,6 +143,7 @@ export class SimulateurComponent implements OnInit {
   readonly drapeaux: [Drapeau, string][] = [['musiqueLive', 'Musique live'], ['soirees', 'Soirées'], ['ouvertureNuit', 'Ouverture de nuit'], ['saisonnier', 'Saisonnier']];
 
   readonly lieux = signal<Lieu[]>([]);
+  readonly optionsLieux = computed(() => optionsLieux(this.lieux()));
   readonly baremes = signal<Bareme[]>([]);
   readonly r = signal<ResultatSimulation | null>(null);
   readonly erreur = signal<string | null>(null);
@@ -155,6 +156,7 @@ export class SimulateurComponent implements OnInit {
   private readonly lieuIdSignal = signal<number | null>(null);
 
   async ngOnInit(): Promise<void> {
+    void this.referentiels.charger();
     try {
       const [lieux, baremes] = await Promise.all([this.api.tout<Lieu>('lieux'), this.api.tout<Bareme>('baremes')]);
       this.lieux.set(lieux);

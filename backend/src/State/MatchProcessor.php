@@ -17,13 +17,13 @@ use App\Fingerprint\FingerprintConfig;
 use App\Reconnaissance\Decision;
 use App\Reconnaissance\Reconnaisseur;
 use App\Reglages\Reglages;
-use App\Repository\AppareilRepository;
+use App\Surveillance\SurveillanceAppareils;
 use App\Repository\DetectionRepository;
 use App\Repository\DiffusionRepository;
 use App\Repository\LieuRepository;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use App\Couverture\SuiviCouverture;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
@@ -35,9 +35,10 @@ final class MatchProcessor implements ProcessorInterface
         private readonly Reconnaisseur $reconnaisseur,
         private readonly Reglages $reglages,
         private readonly LieuRepository $lieux,
-        private readonly AppareilRepository $appareils,
+        private readonly SurveillanceAppareils $surveillance,
         private readonly DetectionRepository $detections,
         private readonly DiffusionRepository $diffusions,
+        private readonly SuiviCouverture $couverture,
     ) {
     }
 
@@ -61,6 +62,8 @@ final class MatchProcessor implements ProcessorInterface
         $captureLe = $captureLe->setTime((int) $captureLe->format('H'), (int) $captureLe->format('i'), (int) $captureLe->format('s'));
 
         $appareil = $this->appareil($data, $lieu, $captureLe);
+        // Une fenêtre reçue prouve l'écoute du lieu à ce moment-là, même envoyée tard depuis la file hors ligne.
+        $this->couverture->marquer((int) $lieu->getId(), $captureLe, $captureLe->modify(\sprintf('+%d seconds', max(1, (int) round($data->dureeSecondes) - 1))));
 
         $existante = $this->detections->findOneBy(['appareil' => $appareil, 'captureLe' => $captureLe]);
         if ($existante !== null) {
@@ -117,18 +120,8 @@ final class MatchProcessor implements ProcessorInterface
 
     private function appareil(MatchRequest $data, Lieu $lieu, \DateTimeImmutable $quand): Appareil
     {
-        $appareil = $this->appareils->findOneBy(['identifiant' => $data->appareilId]);
-        if ($appareil === null) {
-            $appareil = new Appareil($data->appareilId);
-            $appareil->setNom($data->modele);
-            $this->em->persist($appareil);
-        }
-        if (!$appareil->isActif()) {
-            throw new AccessDeniedHttpException('Cet appareil a été désactivé par un administrateur.');
-        }
-        $appareil->setModele($data->modele ?? $appareil->getModele());
-        $appareil->setVersionAppli($data->versionAppli ?? $appareil->getVersionAppli());
-        $appareil->setLieu($lieu);
+        $appareil = $this->surveillance->appareil($data->appareilId, $data->modele, $data->versionAppli);
+        $this->surveillance->affecter($appareil, $lieu);
         $appareil->signalerContact($quand, $data->latitude, $data->longitude);
         $this->em->flush();
 

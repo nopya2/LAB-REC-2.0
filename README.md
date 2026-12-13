@@ -55,7 +55,7 @@ Comptes créés au premier démarrage (**à changer avant toute mise en producti
 | Rôle | E-mail | Mot de passe | Droits |
 |---|---|---|---|
 | Administrateur | `admin@labrec.local` | `admin1234` | tout : catalogue, lieux, appareils, utilisateurs, réglages |
-| Agent | `agent@labrec.local` | `agent1234` | consultation, statistiques, exports ; c'est aussi le compte des téléphones |
+| Agent | `agent@labrec.local` | `agent1234` | consultation, statistiques, exports ; peut aussi connecter un téléphone de test (en production : code d'enrôlement) |
 
 Services : `database` (PostgreSQL 16, exposé sur le port **5433** de l'hôte pour ne pas gêner un
 PostgreSQL local), `php` (API), `worker` (calcul asynchrone des empreintes) et `nginx` (port 8080).
@@ -106,6 +106,45 @@ le fuseau de l'ordinateur qui les consulte. Pour un autre pays, changez `APP_FUS
 `docker-compose.yml` ou dans `backend/.env`, ainsi que `FUSEAU` dans
 `backoffice/src/app/core/fuseau.ts`.
 
+### Tableau de bord et journal
+
+La **carte des lieux** du tableau de bord a quatre couches : diffusions, couverture, impayés à ce jour
+et état des téléphones, ce dernier mis à jour en direct. Les lieux proches sont regroupés ; un clic sur
+un groupe zoome. Un clic sur un lieu ouvre sa fiche, avec des liens vers ses diffusions, ses avis et
+sa couverture. La carte passe en plein écran, et sa légende signale les lieux sans coordonnées.
+
+Le **journal des diffusions** se filtre par période, lieu, œuvre, artiste, origine et genre de
+l'œuvre, type de lieu, ville, téléphone, confiance et durée minimales. On peut le restreindre aux
+diffusions comptées et le trier par colonne. Les filtres restent dans l'adresse de la page, qu'on peut
+donc partager. L'export CSV reprend les mêmes critères, ne contient que les diffusions comptées et
+indique l'origine, le genre et la langue de chaque œuvre.
+
+La carte **Répertoire diffusé** montre la part du national et de l'étranger, ainsi que les genres et
+les langues les plus diffusés. Les œuvres non classées y apparaissent à part, en gris.
+
+### Fiches lieu et œuvre
+
+Un clic sur le nom d'un lieu (liste, carte, journal, couverture, appareils) ouvre sa **fiche**
+(`/lieux/:id`). Elle présente, sur la période choisie :
+- les diffusions par jour, les titres les plus diffusés et les heures de pointe ;
+- la redevance (estimation de la période en cours et avis impayés) ;
+- les téléphones affectés et la couverture jour par jour ;
+- les dernières diffusions.
+
+La **fiche d'une œuvre** (`/oeuvres/:id`) présente ses métadonnées, son classement, ses ayants droit
+et l'état de ses clés. Elle montre aussi les lieux qui la diffusent, ses heures de diffusion, les
+sommes déjà réparties (par ayant droit et par répartition, avec la part restée au compte d'attente) et
+ses dernières diffusions.
+
+### Référentiels
+
+*Administration › Référentiels* gère trois listes : catégories de lieu (A, B, C au départ), genres
+musicaux et langues. Le code d'une valeur est définitif, parce que les fiches le stockent ; seuls le
+libellé, la description, l'ordre et l'état changent ensuite. Une valeur encore utilisée ne se supprime
+pas : on la désactive, elle n'est plus proposée mais reste affichée sur les fiches qui l'ont. Les
+barèmes « selon des critères » proposent les catégories actives. Chaque œuvre peut aussi recevoir une
+origine (national ou étranger), un genre et une langue, dans son dialogue de modification.
+
 ### Réglages
 
 Dans le backoffice, *Réglages* (administrateur) permet d'ajuster sans redémarrer :
@@ -121,6 +160,7 @@ Dans le backoffice, *Réglages* (administrateur) permet d'ajuster sans redémarr
 | Pénalité mensuelle | 2 % | par mois entamé après l'échéance, sur le principal restant dû |
 | Plafond des pénalités | 20 % | du montant de l'avis |
 | Frais de gestion | 15 % | retenus sur l'encaissé avant répartition aux ayants droit |
+| Délai d'inactivité | 10 min | sans signal de vie pendant ce délai, un téléphone en écoute passe « inactif » et le backoffice est alerté |
 
 ### Redevances
 
@@ -144,6 +184,36 @@ recalcule les retards et pénalités chaque nuit à 3 h. Avec `LABREC_DEMO`, le 
 4 barèmes et 21 avis de démonstration (`app:demo:redevances`).
 
 Les règles de calcul, l'API et les commandes sont décrites dans [docs/redevances.md](docs/redevances.md).
+
+### Surveillance des téléphones en temps réel
+
+Chaque téléphone en écoute envoie un signal de vie par minute, avec sa batterie, sa température,
+son réseau, sa file d'attente et son niveau sonore. S'il se tait pendant le délai d'inactivité,
+le worker le passe « inactif » et le hub **Mercure** (service `mercure`, relayé par Nginx sur
+`/.well-known/mercure`) prévient aussitôt le backoffice :
+
+- un toast s'affiche et la cloche se met à jour ;
+- la page *Appareils* se rafraîchit ;
+- une notification du navigateur s'affiche si elle est activée depuis la cloche.
+
+Le téléphone signale aussi ses propres problèmes : micro muet, silence prolongé, surchauffe ou
+batterie faible. Un arrêt volontaire de l'écoute ne déclenche pas d'alerte. La page *Appareils*
+montre l'état, la santé et le journal de surveillance de chaque téléphone. Détails dans
+[docs/hors-ligne-et-surveillance.md](docs/hors-ligne-et-surveillance.md).
+
+### Enrôlement des téléphones et couverture
+
+Un téléphone installé à demeure n'utilise pas de compte agent. Il reçoit son propre jeton, révocable,
+grâce à un **code d'enrôlement** à usage unique : bouton *Enrôler un téléphone* dans *Terrain ›
+Appareils*. Le code se saisit dans l'appli (onglet *Code d'enrôlement*) ou se pousse par un MDM. Le
+bouton *Révoquer* coupe immédiatement tous les jetons d'un téléphone. Un téléphone enrôlé est attaché
+à son lieu : il ne voit que lui et ne peut pas en changer, seul un administrateur le déplace. Le compte
+agent sur le téléphone reste prévu pour les contrôles itinérants et les essais.
+
+Les heures d'ouverture se règlent dans la fiche de chaque lieu. La page *Terrain › Couverture*
+compare les minutes écoutées aux heures d'ouverture et classe les lieux du moins bien couvert au mieux
+couvert. Le guide [docs/deploiement-terrain.md](docs/deploiement-terrain.md) couvre le matériel, le
+mode kiosque, la configuration MDM et l'installation physique.
 
 ---
 
@@ -201,7 +271,9 @@ Sous Windows, il faut autoriser le port 8080 dans le pare-feu, dans une console 
 netsh advfirewall firewall add rule name="LAB REC 8080" dir=in action=allow protocol=TCP localport=8080
 ```
 
-Connectez-vous ensuite avec le compte **agent**, choisissez le lieu, puis touchez **Démarrer l'écoute**.
+Enrôlez le téléphone avec un code créé dans le backoffice (onglet **Code d'enrôlement**), ou
+connectez-vous avec le compte **agent** (onglet **Compte agent**). Choisissez le lieu s'il n'a pas
+été fixé par le code, puis touchez **Démarrer l'écoute**.
 Accordez les autorisations demandées : micro, position et notifications. L'écoute continue écran
 éteint ; une notification permanente l'indique et permet de l'arrêter.
 
@@ -209,7 +281,22 @@ Pour une écoute de plusieurs heures, ouvrez *Paramètres → Applis → LAB REC
 **Sans restriction**. Sinon, certains fabricants (Xiaomi, Tecno, Infinix, Samsung…) arrêtent le service.
 
 Sans réseau, les empreintes sont mises en file d'attente sur le téléphone et envoyées automatiquement
-au retour de la connexion. L'onglet *Historique* montre chaque fenêtre analysée et son statut.
+au retour de la connexion. Le téléphone continue aussi de **compter hors ligne**. À la connexion, il
+télécharge un index allégé du catalogue, puis le remet à jour au démarrage de l'écoute et toutes les 6 h.
+Avec cet index, il reconnaît tout de suite les titres et les compte dans la carte *Compteur du
+téléphone*. Ce résultat est provisoire : le serveur recompte toutes les fenêtres au retour du réseau
+et fait foi. L'onglet *Historique* montre chaque fenêtre analysée et son statut.
+
+L'appli se connecte avec un jeton de 30 jours, pour qu'un téléphone installé à demeure ne s'arrête
+pas au bout d'une heure. Un téléphone enrôlé renouvelle seul son jeton avant l'expiration. Sur un
+téléphone géré par un MDM, la configuration gérée peut imposer le serveur, fournir le code
+d'enrôlement, activer le mode kiosque et démarrer l'écoute toute seule (voir
+[docs/deploiement-terrain.md](docs/deploiement-terrain.md)). Elle prévient l'agent par une notification sonore en cas de micro muet,
+de silence de plus de 15 min, de surchauffe, de batterie faible, ou si l'écoute s'est arrêtée sans
+action de sa part.
+
+Pour tester par câble USB, quand le téléphone et le PC ne sont pas sur le même réseau, lancez
+`adb reverse tcp:8080 tcp:8080` et utilisez `http://127.0.0.1:8080` comme serveur.
 
 L'écran d'écoute affiche aussi, en lecture seule, la **redevance du lieu** : l'estimation de la
 période en cours (avec le détail du calcul), le statut du dernier avis et les impayés. Les paiements

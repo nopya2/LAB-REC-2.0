@@ -8,12 +8,13 @@ use App\Comptage\ParametresComptage;
 use App\Entity\Reglage;
 use App\Reconnaissance\Seuils;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Paramètres réglables à chaud depuis le backoffice (table « reglage »),
  * avec des valeurs par défaut issues de la calibration (voir docs/fingerprint-spec.md).
  */
-final class Reglages
+final class Reglages implements ResetInterface
 {
     /** @var array<string,array{type:string,defaut:int|float,min:int|float,max:int|float,libelle:string}> */
     public const DEFINITIONS = [
@@ -53,6 +54,10 @@ final class Reglages
             'type' => 'float', 'defaut' => 15.0, 'min' => 0.0, 'max' => 50.0,
             'libelle' => 'Frais de gestion (%) prélevés sur les encaissements avant répartition',
         ],
+        'surveillance.delai_inactivite_min' => [
+            'type' => 'int', 'defaut' => 10, 'min' => 2, 'max' => 1440,
+            'libelle' => 'Délai (min) sans signal de vie avant qu\'un appareil en écoute soit signalé inactif',
+        ],
     ];
 
     /** @var array<string,int|float>|null */
@@ -79,6 +84,12 @@ final class Reglages
         }
 
         return $this->cache;
+    }
+
+    /** Appelé par Messenger entre deux messages : le worker relit les réglages modifiés entre-temps. */
+    public function reset(): void
+    {
+        $this->cache = null;
     }
 
     public function get(string $cle): int|float
@@ -156,6 +167,11 @@ final class Reglages
     public function fraisGestionPct(): float
     {
         return (float) $this->get('repartition.frais_gestion_pct');
+    }
+
+    public function delaiInactiviteMinutes(): int
+    {
+        return (int) $this->get('surveillance.delai_inactivite_min');
     }
 
     private static function convertir(string $cle, string $v): int|float

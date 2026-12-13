@@ -1,11 +1,13 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpEventType } from '@angular/common/http';
 import { ApiService } from '../core/api.service';
 import { messageErreur } from '../core/auth.interceptor';
 import { Router } from '@angular/router';
-import { Oeuvre, ROLES_AYANT_DROIT } from '../core/models';
+import { ORIGINES, Oeuvre, Origine, ROLES_AYANT_DROIT } from '../core/models';
+import { Referentiels } from '../core/referentiels.service';
 import { DONNEES_DIALOGUE, DialogueRef, EnteteDialogueComponent } from '../ui/dialogue';
 
 /** Création / modification d'une œuvre, et dépôt de son fichier audio (indexation asynchrone). */
@@ -37,6 +39,32 @@ import { DONNEES_DIALOGUE, DialogueRef, EnteteDialogueComponent } from '../ui/di
             <input id="o-isrc" class="form-control" formControlName="isrc" placeholder="GA-XXX-26-00001" [class.is-invalid]="invalide('isrc')" />
             <div class="form-hint">12 caractères, tirets facultatifs ; « GA » pour un enregistrement gabonais.</div>
             <div class="invalid-feedback">Format attendu : 2 lettres, 3 caractères, 2 chiffres, 5 chiffres.</div>
+          </div>
+        </div>
+
+        <div class="hr-text">Classement du répertoire</div>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label" for="o-origine">Origine</label>
+            <select id="o-origine" class="form-select" formControlName="origine" aria-describedby="o-origine-aide">
+              <option [ngValue]="null">Non renseignée</option>
+              @for (o of origines; track o[0]) { <option [ngValue]="o[0]">{{ o[1] }}</option> }
+            </select>
+            <div id="o-origine-aide" class="form-hint">National : artiste ou production gabonaise.@if (suggestionNational()) { <a href="" (click)="$event.preventDefault(); form.patchValue({ origine: 'national' })"> ISRC « GA » : choisir National</a> }</div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="o-genre">Genre</label>
+            <select id="o-genre" class="form-select" formControlName="genre">
+              <option [ngValue]="null">Non renseigné</option>
+              @for (g of referentiels.options('genre_musical', data?.genre); track g.code) { <option [ngValue]="g.code">{{ g.libelle }}{{ g.actif ? '' : ' (désactivé)' }}</option> }
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="o-langue">Langue</label>
+            <select id="o-langue" class="form-select" formControlName="langue">
+              <option [ngValue]="null">Non renseignée</option>
+              @for (g of referentiels.options('langue', data?.langue); track g.code) { <option [ngValue]="g.code">{{ g.libelle }}{{ g.actif ? '' : ' (désactivée)' }}</option> }
+            </select>
           </div>
         </div>
 
@@ -97,7 +125,21 @@ export class OeuvreDialogComponent {
     artiste: [this.data?.artiste ?? '', Validators.required],
     album: [this.data?.album ?? ''],
     isrc: [this.data?.isrc ?? '', Validators.pattern(/^[A-Za-z]{2}-?[A-Za-z0-9]{3}-?\d{2}-?\d{5}$/)],
+    origine: [this.data?.origine ?? (null as Origine | null)],
+    genre: [this.data?.genre ?? (null as string | null)],
+    langue: [this.data?.langue ?? (null as string | null)],
   });
+  readonly referentiels = inject(Referentiels);
+  readonly origines = Object.entries(ORIGINES) as [Origine, string][];
+  private readonly valeurs = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
+  readonly suggestionNational = computed(() => {
+    const v = this.valeurs();
+    return !v.origine && /^GA/i.test(v.isrc ?? '');
+  });
+
+  constructor() {
+    void this.referentiels.charger();
+  }
 
   invalide(champ: string): boolean {
     const c = this.form.get(champ);
@@ -126,6 +168,9 @@ export class OeuvreDialogComponent {
       artiste: v.artiste,
       album: v.album || null,
       isrc: v.isrc || null,
+      origine: v.origine,
+      genre: v.genre,
+      langue: v.langue,
     };
     try {
       const o = this.data ? await this.api.modifier<Oeuvre>('oeuvres', this.data.id, corps) : await this.api.creer<Oeuvre>('oeuvres', corps);

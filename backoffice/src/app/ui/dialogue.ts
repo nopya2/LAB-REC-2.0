@@ -1,6 +1,7 @@
 import {
   ApplicationRef, Component, ComponentRef, EnvironmentInjector, Injectable, InjectionToken, Injector, Type, createComponent, inject, input,
 } from '@angular/core';
+import { NavigationStart, Router } from '@angular/router';
 
 /** Données passées à la fenêtre ouverte : `inject(DONNEES_DIALOGUE)`. */
 export const DONNEES_DIALOGUE = new InjectionToken<unknown>('DONNEES_DIALOGUE');
@@ -19,12 +20,20 @@ export type TailleDialogue = 'sm' | 'md' | 'lg';
 /**
  * Fenêtres modales Tabler (« .modal ») sans le JavaScript de Bootstrap : le composant fourni est
  * rendu dans `.modal-content` et doit poser son propre `.modal-header` / `.modal-body` / `.modal-footer`.
- * Échap et un clic hors de la fenêtre la ferment sans résultat.
+ * Échap, un clic hors de la fenêtre ou un changement de page la ferment sans résultat.
  */
 @Injectable({ providedIn: 'root' })
 export class Dialogue {
   private readonly appRef = inject(ApplicationRef);
   private readonly env = inject(EnvironmentInjector);
+  /** Fenêtres ouvertes, fermées d'office au changement de page (dont le retour à la connexion quand la session expire). */
+  private readonly ouvertes = new Set<() => void>();
+
+  constructor() {
+    inject(Router).events.subscribe((e) => {
+      if (e instanceof NavigationStart) [...this.ouvertes].forEach((fermer) => fermer());
+    });
+  }
 
   ouvrir<R = unknown>(composant: Type<unknown>, donnees: unknown = null, taille: TailleDialogue = 'md'): Promise<R | undefined> {
     return new Promise((resoudre) => {
@@ -48,6 +57,7 @@ export class Dialogue {
       const fermer = (r?: R) => {
         if (fermee) return;
         fermee = true;
+        this.ouvertes.delete(fermer);
         document.removeEventListener('keydown', echap);
         if (ref) {
           this.appRef.detachView(ref.hostView);
@@ -58,9 +68,10 @@ export class Dialogue {
         if (!document.querySelector('.modal.show')) document.body.classList.remove('modal-open');
         resoudre(r);
       };
-      const echap = (e: KeyboardEvent) => e.key === 'Escape' && fermer();
+      const echap = (e: KeyboardEvent) => e.key === 'Escape' && !e.defaultPrevented && fermer();
       modale.addEventListener('mousedown', (e) => e.target === modale && fermer());
       document.addEventListener('keydown', echap);
+      this.ouvertes.add(fermer);
 
       document.body.append(fond, modale);
       document.body.classList.add('modal-open');

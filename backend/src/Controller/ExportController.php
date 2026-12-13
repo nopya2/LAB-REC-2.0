@@ -7,9 +7,11 @@ namespace App\Controller;
 use App\Entity\Diffusion;
 use App\Entity\Lieu;
 use App\Entity\Oeuvre;
+use App\Entity\Referentiel;
 use App\Reglages\Reglages;
 use App\Repository\DetectionRepository;
 use App\Repository\DiffusionRepository;
+use App\Statistiques\CriteresJournal;
 use App\Statistiques\FiltreStats;
 use App\Statistiques\Fuseau;
 use Doctrine\ORM\EntityManagerInterface;
@@ -41,16 +43,21 @@ final class ExportController extends AbstractController
     public function csv(Request $r): StreamedResponse
     {
         $f = FiltreStats::depuisRequete($r, $this->reglages->detectionsMin(), $this->fuseau->tz);
-        $reponse = new StreamedResponse(function () use ($f) {
+        $criteres = CriteresJournal::depuisRequete($r);
+        $libelles = [];
+        foreach ($this->em->getRepository(Referentiel::class)->findAll() as $ref) {
+            $libelles[$ref->getType().':'.$ref->getCode()] = $ref->getLibelle();
+        }
+        $reponse = new StreamedResponse(function () use ($f, $criteres, $libelles) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, [
-                'diffusion_id', 'date', 'heure_debut', 'heure_fin', 'duree_s', 'titre', 'artiste', 'isrc',
+                'diffusion_id', 'date', 'heure_debut', 'heure_fin', 'duree_s', 'titre', 'artiste', 'isrc', 'origine', 'genre', 'langue',
                 'ayants_droit', 'lieu', 'type_lieu', 'ville', 'exploitant', 'appareil', 'nb_detections', 'confiance',
             ], ';', '"', '');
             $i = 0;
             /** @var Diffusion $d */
-            foreach ($this->diffusions->pourExport($f) as $d) {
+            foreach ($this->diffusions->pourExport($f, $criteres) as $d) {
                 $o = $d->getOeuvre();
                 $l = $d->getLieu();
                 $debut = $this->fuseau->local($d->getDebut());
@@ -63,6 +70,9 @@ final class ExportController extends AbstractController
                     $o->getTitre(),
                     $o->getArtiste(),
                     $o->getIsrc(),
+                    $o->getOrigine(),
+                    $libelles[Referentiel::GENRE_MUSICAL.':'.$o->getGenre()] ?? $o->getGenre(),
+                    $libelles[Referentiel::LANGUE.':'.$o->getLangue()] ?? $o->getLangue(),
                     $o->getAyantsDroitTexte(),
                     $l->getNom(),
                     $l->getType(),

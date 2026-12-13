@@ -31,6 +31,17 @@ export interface AyantDroit {
   createdAt?: string;
 }
 
+export type Origine = 'national' | 'etranger';
+
+export const ORIGINES: Record<Origine, string> = { national: 'National', etranger: 'Étranger' };
+
+/** Répertoire diffusé (GET /api/stats/repertoire) : code null = œuvres non renseignées. */
+export interface Repertoire {
+  origines: { origine: Origine | null; diffusions: number }[];
+  genres: { code: string | null; libelle: string | null; diffusions: number }[];
+  langues: { code: string | null; libelle: string | null; diffusions: number }[];
+}
+
 export type StatutIndexation = 'sans_audio' | 'en_attente' | 'en_cours' | 'indexee' | 'erreur';
 
 export interface Oeuvre {
@@ -40,6 +51,11 @@ export interface Oeuvre {
   artiste: string;
   album?: string | null;
   isrc?: string | null;
+  /** national, etranger ou null (non renseigné). */
+  origine?: Origine | null;
+  /** Codes des listes « genres musicaux » et « langues » (Administration › Référentiels). */
+  genre?: string | null;
+  langue?: string | null;
   ayantsDroit: AyantDroitOeuvre[];
   clesCompletes: boolean;
   dureeSecondes?: number | null;
@@ -75,7 +91,8 @@ export interface Lieu {
   exploitantTelephone?: string | null;
   actif: boolean;
   quartier?: string | null;
-  categorie?: 'A' | 'B' | 'C' | null;
+  /** Code de la liste « catégories de lieu » (Administration › Référentiels). */
+  categorie?: string | null;
   surfaceM2?: number | null;
   nbPlaces?: number | null;
   musiqueLive?: boolean;
@@ -83,6 +100,8 @@ export interface Lieu {
   ouvertureNuit?: boolean;
   saisonnier?: boolean;
   baremeImpose?: { '@id'?: string; id: number; code: string; nom: string } | null;
+  /** Jour ISO (1 = lundi … 7 = dimanche) → plages [« HH:MM », « HH:MM »] ; null = non renseignées. */
+  horaires?: Record<string, [string, string][]> | null;
   createdAt?: string;
 }
 
@@ -98,11 +117,80 @@ export interface Appareil {
   dernierContact?: string | null;
   derniereLatitude?: number | null;
   derniereLongitude?: number | null;
+  /** inconnu (jamais de signal de vie), actif, inactif (plus de signal) ou arrete (écoute arrêtée par l'agent). */
+  etat?: EtatAppareil;
+  etatDepuis?: string | null;
+  dernierSignal?: string | null;
+  batteriePct?: number | null;
+  enCharge?: boolean | null;
+  fileAttente?: number | null;
+  niveauDb?: number | null;
+  niveauMoyenDb?: number | null;
+  temperatureC?: number | null;
+  reseau?: string | null;
+  alerteLocale?: string | null;
+  /** Jeton propre au téléphone (enrôlé par code) et valide. */
+  enrole?: boolean;
+  enroleLe?: string | null;
+  revoqueLe?: string | null;
+}
+
+export interface Enrolement {
+  id: number;
+  code: string;
+  nom?: string | null;
+  lieu?: { id: number; nom: string } | null;
+  expireLe: string;
+  utiliseLe?: string | null;
+  appareil?: { id: number; nom: string } | null;
+  statut: 'actif' | 'utilise' | 'expire';
+  creePar: string;
+  createdAt: string;
+}
+
+export interface CouvertureJour {
+  jour: string;
+  minutesOuverture: number;
+  minutesCouvertesOuverture: number;
+  minutesCouvertes: number;
+}
+
+export interface CouvertureLieu {
+  lieu: { id: number; nom: string; type: string; ville?: string | null };
+  horairesDefinis: boolean;
+  minutesOuverture: number;
+  minutesCouvertesOuverture: number;
+  minutesCouvertes: number;
+  minutesHorsHoraires: number | null;
+  taux: number | null;
+  jours?: CouvertureJour[];
+}
+
+export type EtatAppareil = 'inconnu' | 'actif' | 'inactif' | 'arrete';
+
+export interface EvenementAppareil {
+  id: number;
+  appareilId: number;
+  appareilNom: string;
+  type: 'demarre' | 'arrete' | 'inactif' | 'retabli' | 'alerte' | 'alerte_levee' | 'enrole' | 'revoque';
+  niveau: 'info' | 'erreur' | 'succes' | 'alerte';
+  message: string;
+  createdAt: string;
+}
+
+/** Message publié par le hub Mercure sur le sujet des appareils. */
+export interface EvenementTempsReel {
+  id: number;
+  type: EvenementAppareil['type'];
+  niveau: EvenementAppareil['niveau'];
+  message: string;
+  date: string;
+  appareil: { id: number; nom: string; etat: EtatAppareil; lieu?: string | null };
 }
 
 export interface Diffusion {
   id: number;
-  oeuvre: { id: number; titre: string; artiste: string; isrc?: string | null };
+  oeuvre: { id: number; titre: string; artiste: string; isrc?: string | null; origine?: Origine | null; genre?: string | null };
   lieu: { id: number; nom: string; type: string; ville?: string | null };
   appareil?: { id: number; identifiant: string; nom?: string | null } | null;
   debut: string;
@@ -165,6 +253,88 @@ export interface StatLieu {
   longitude?: number | null;
   diffusions: number;
   oeuvres: number;
+}
+
+/** État du téléphone d'un lieu sur la carte : celui de ses appareils, ou « aucun » sans téléphone affecté. */
+export type EtatTelephoneLieu = EtatAppareil | 'aucun';
+
+/** Un lieu de la carte du tableau de bord (GET /api/stats/carte). */
+export interface LieuCarte {
+  id: number;
+  nom: string;
+  type: string;
+  ville?: string | null;
+  quartier?: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  diffusions: number;
+  oeuvres: number;
+  couverture: { taux: number | null; horairesDefinis: boolean; minutesCouvertes: number; minutesOuverture: number } | null;
+  /** Impayés à ce jour, indépendants de la période. */
+  redevance: {
+    reste: number;
+    nbImpayes: number;
+    nbRetard: number;
+    dernierAvis: { id: number; numero?: string | null; statut: StatutAvis; periodeDebut: string; periodeFin: string; devise: string } | null;
+  };
+  etatTelephone: EtatTelephoneLieu;
+  appareils: { id: number; nom: string; etat: EtatAppareil; dernierSignal?: string | null }[];
+}
+
+export interface DonneesCarte {
+  devise: string;
+  /** false si la période dépasse 92 jours : pas de couverture. */
+  couvertureCalculee: boolean;
+  lieux: LieuCarte[];
+}
+
+/** Diffusions par jour de la semaine (1 = lundi) et heure locale (GET /api/stats/heures). */
+export interface StatHeure {
+  jour: number;
+  heure: number;
+  diffusions: number;
+}
+
+/** Résumé d'un avis renvoyé par GET /api/lieux/{id}/redevance. */
+export interface AvisResume {
+  id: number;
+  numero?: string | null;
+  periode: string;
+  statut: StatutAvis;
+  montantTotal: number;
+  penalites: number;
+  montantPaye: number;
+  resteAPayer: number;
+  dateEcheance?: string | null;
+  devise: string;
+}
+
+/** Redevance d'un lieu : estimation de la période en cours et avis impayés. */
+export interface RedevanceLieu {
+  estimation: {
+    periode: string;
+    debut: string;
+    fin: string;
+    bareme: string;
+    modeCalcul: string;
+    nbDiffusions: number;
+    montant: number;
+    devise: string;
+    detail: LigneCalcul[];
+  } | null;
+  dernierAvis: AvisResume | null;
+  impayes: AvisResume[];
+  totalImpaye: number;
+}
+
+/** Ce qu'une œuvre a rapporté (répartitions validées). */
+export interface RevenusOeuvre {
+  devise: string;
+  total: number;
+  attente: number;
+  brouillon: number;
+  parAyantDroit: { ayantDroit: { id: number; nom: string } | null; role: RoleAyantDroit | null; montant: number }[];
+  parRepartition: { id: number; encaisseDu: string; encaisseAu: string; valideeLe: string | null; montant: number }[];
 }
 
 export interface StatPeriode {
@@ -242,7 +412,8 @@ export interface Bareme {
 
 export interface ReferencesBaremes {
   typesEtablissement: string[];
-  categories: string[];
+  /** Catégories de lieu actives du référentiel. */
+  categories: { code: string; libelle: string }[];
   modesCalcul: ModeCalcul[];
   periodicites: Periodicite[];
   criteres: TrancheBareme['critere'][];
@@ -419,4 +590,26 @@ export interface EntreeJournal {
   entiteId?: string | null;
   libelle?: string | null;
   changements: Record<string, [unknown, unknown]>;
+}
+
+// ───────────────────────────── Référentiels
+
+export type TypeReferentiel = 'categorie_lieu' | 'genre_musical' | 'langue';
+
+export const TYPES_REFERENTIEL: Record<TypeReferentiel, { libelle: string; icone: string; aide: string }> = {
+  categorie_lieu: { libelle: 'Catégories de lieu', icone: 'ti-building-store', aide: 'Classement des lieux, utilisé par les barèmes « selon des critères ».' },
+  genre_musical: { libelle: 'Genres musicaux', icone: 'ti-vinyl', aide: 'Genre des œuvres du catalogue, pour les statistiques du répertoire diffusé.' },
+  langue: { libelle: 'Langues', icone: 'ti-language', aide: 'Langue principale des œuvres (ou « instrumental »).' },
+};
+
+/** Valeur d'une liste gérée par l'administrateur. Le code est immuable ; une valeur utilisée se désactive. */
+export interface Referentiel {
+  '@id'?: string;
+  id: number;
+  type: TypeReferentiel;
+  code: string;
+  libelle: string;
+  description?: string | null;
+  ordre: number;
+  actif: boolean;
 }

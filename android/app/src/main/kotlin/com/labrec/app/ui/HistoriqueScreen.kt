@@ -71,7 +71,7 @@ fun HistoriqueScreen(c: Conteneur, modifier: Modifier) {
                             when (h.statut) {
                                 Statut.RECONNU -> "${h.titre} — ${h.artiste}"
                                 Statut.INCONNU -> "Non reconnu"
-                                Statut.EN_ATTENTE -> "En attente d'envoi"
+                                Statut.EN_ATTENTE -> h.titreLocal?.let { "$it (reconnu hors ligne)" } ?: "En attente d'envoi"
                                 Statut.ERREUR -> "Refusé par le serveur"
                             },
                             fontWeight = if (h.statut == Statut.RECONNU) FontWeight.SemiBold else FontWeight.Normal,

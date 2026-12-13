@@ -57,8 +57,35 @@ final class NotificationsController extends AbstractController
             }
         }
 
+        // Surveillance temps réel : appareils dont le signal de vie est perdu, problèmes signalés par les téléphones.
+        /** @var Appareil[] $inactifs */
+        $inactifs = $this->em->createQuery('SELECT a FROM App\Entity\Appareil a WHERE a.actif = true AND a.etat = :inactif ORDER BY a.etatDepuis DESC')
+            ->setParameter('inactif', Appareil::INACTIF)->setMaxResults(20)->getResult();
+        foreach ($inactifs as $a) {
+            $depuis = $a->getEtatDepuis() ?? $maintenant;
+            $signal = $a->getDernierSignal();
+            $n[] = $this->notif(
+                'appareil-inactif-'.$a->getId().'-'.$depuis->format('YmdHi'), 'erreur', 'ti-device-mobile-off', 'Appareil inactif',
+                \sprintf('%s%s ne donne plus signe de vie depuis %s.', $a->libelle(), $a->getLieu() ? ' ('.$a->getLieu()->getNom().')' : '',
+                    $signal ? $this->fuseau->local($signal)->format('d/m à H:i') : 'longtemps'),
+                $depuis, '/appareils',
+            );
+        }
+        /** @var Appareil[] $alertes */
+        $alertes = $this->em->createQuery('SELECT a FROM App\Entity\Appareil a WHERE a.actif = true AND a.etat = :actif AND a.alerteLocale IS NOT NULL')
+            ->setParameter('actif', Appareil::ACTIF)->setMaxResults(20)->getResult();
+        foreach ($alertes as $a) {
+            $n[] = $this->notif(
+                'appareil-alerte-'.$a->getId().'-'.substr(md5((string) $a->getAlerteLocale()), 0, 8), 'alerte', 'ti-microphone-off', 'Problème d\'écoute',
+                \sprintf('%s : %s', $a->libelle(), $a->getAlerteLocale()),
+                $a->getDernierSignal() ?? $maintenant, '/appareils',
+            );
+        }
+
+        // Téléphones d'une version sans signal de vie : seule la date du dernier envoi est connue.
         /** @var Appareil[] $silencieux */
-        $silencieux = $this->em->createQuery('SELECT a FROM App\Entity\Appareil a WHERE a.actif = true AND a.dernierContact < :silence AND a.dernierContact > :oubli ORDER BY a.dernierContact ASC')
+        $silencieux = $this->em->createQuery('SELECT a FROM App\Entity\Appareil a WHERE a.actif = true AND a.etat = :inconnu AND a.dernierContact < :silence AND a.dernierContact > :oubli ORDER BY a.dernierContact ASC')
+            ->setParameter('inconnu', Appareil::INCONNU)
             ->setParameter('silence', $maintenant->modify(self::SILENCE))
             ->setParameter('oubli', $maintenant->modify(self::OUBLI))
             ->setMaxResults(10)->getResult();
@@ -68,7 +95,7 @@ final class NotificationsController extends AbstractController
             $jours = max(1, intdiv($maintenant->getTimestamp() - $contact->getTimestamp(), 86400));
             $n[] = $this->notif(
                 'appareil-silencieux-'.$a->getId().'-'.$contact->format('YmdHi'), 'alerte', 'ti-device-mobile-off', 'Appareil silencieux',
-                \sprintf('%s n\'a rien envoyé depuis %d jour%s%s.', $a->getNom() ?? $a->getModele() ?? 'Un appareil', $jours, $jours > 1 ? 's' : '',
+                \sprintf('%s n\'a rien envoyé depuis %d jour%s%s.', $a->libelle(), $jours, $jours > 1 ? 's' : '',
                     $a->getLieu() ? ' ('.$a->getLieu()->getNom().')' : ''),
                 $contact->modify('+24 hours'), '/appareils',
             );

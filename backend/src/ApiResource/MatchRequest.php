@@ -23,10 +23,10 @@ use Symfony\Component\Validator\Constraints as Assert;
             status: 200,
             output: MatchResponse::class,
             processor: MatchProcessor::class,
-            security: "is_granted('ROLE_AGENT')",
+            security: "is_granted('ROLE_APPAREIL')",
             openapi: new Operation(
                 summary: 'Reconnaît une fenêtre d\'écoute et met à jour le comptage des diffusions.',
-                description: 'Compare les hashes reçus à l\'index (vote sur le décalage temporel). Si une oeuvre est reconnue, la détection est rattachée à une diffusion existante du même titre au même lieu ou en ouvre une nouvelle. Idempotent pour un couple (appareilId, capturedAt) : un renvoi depuis la file hors ligne ne compte pas deux fois.',
+                description: 'Compare les hashes reçus à l\'index (vote sur le décalage temporel). Si une oeuvre est reconnue, la détection est rattachée à une diffusion existante du même titre au même lieu ou en ouvre une nouvelle. Idempotent pour un couple (appareilId, capturedAt) : un renvoi depuis la file hors ligne ne compte pas deux fois. Un téléphone enrôlé n\'envoie que pour son lieu affecté (403 sinon) ; un agent choisit le lieu.',
             ),
         ),
     ],

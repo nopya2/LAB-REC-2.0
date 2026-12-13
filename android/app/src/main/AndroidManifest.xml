@@ -35,6 +35,24 @@
             </intent-filter>
         </activity>
 
+        <!-- Mode kiosque : LAB REC devient l'écran d'accueil (HOME). Désactivé par défaut, activé par la clé MDM modeKiosque. -->
+        <activity-alias
+            android:name=".AccueilKiosque"
+            android:enabled="false"
+            android:exported="true"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Configuration gérée (Android Enterprise) : serveur, code d'enrôlement, kiosque, démarrage auto. -->
+        <meta-data
+            android:name="android.content.APP_RESTRICTIONS"
+            android:resource="@xml/app_restrictions" />
+
         <service
             android:name=".ecoute.EcouteService"
             android:exported="false"

@@ -9,6 +9,7 @@ use App\Entity\Bareme;
 use App\Entity\BaremeVersion;
 use App\Entity\CoefficientBareme;
 use App\Entity\Lieu;
+use App\Entity\Referentiel;
 use App\Entity\TrancheBareme;
 use App\Redevance\Argent;
 use App\Redevance\Periode;
@@ -42,7 +43,8 @@ final class BaremeController extends AbstractController
     {
         return $this->json([
             'typesEtablissement' => Lieu::TYPES,
-            'categories' => Lieu::CATEGORIES,
+            // Catégories actives du référentiel : [{code, libelle}].
+            'categories' => $this->em->getRepository(Referentiel::class)->actifs(Referentiel::CATEGORIE_LIEU),
             'modesCalcul' => BaremeVersion::MODES,
             'periodicites' => Periode::PERIODICITES,
             'criteres' => TrancheBareme::CRITERES,
