@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr" data-bs-navbar-position="vertical">
+<head>
+  <meta charset="utf-8">
+  <title>LAB REC — Backoffice</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <script>
+    /* Thème et barre latérale appliqués avant le premier rendu (pas de flash). Voir core/preferences.ts. */
+    (function () {
+      var h = document.documentElement, t = localStorage.getItem('labrec.theme');
+      h.setAttribute('data-bs-theme', t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
+      if (localStorage.getItem('labrec.barre') === 'repliee') h.setAttribute('data-bs-sidebar', 'folded-hover');
+    })();
+  </script>
+</head>
+<body>
+  <app-root></app-root>
+</body>
+</html>

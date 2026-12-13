@@ -1,0 +1,75 @@
+# LAB REC — prototype : docker compose up -d --build, puis http://localhost:8080
+name: labrec
+
+x-backend-env: &backend-env
+  APP_ENV: prod
+  APP_SECRET: ${APP_SECRET:-change-moi-en-production-0123456789abcdef}
+  DATABASE_URL: postgresql://labrec:${POSTGRES_PASSWORD:-labrec}@database:5432/labrec?serverVersion=16&charset=utf8
+  MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
+  JWT_PASSPHRASE: ${JWT_PASSPHRASE:-labrec-jwt-change-moi}
+  CORS_ALLOW_ORIGIN: '^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$'
+  FFMPEG_BIN: ffmpeg
+  APP_FUSEAU: ${APP_FUSEAU:-Africa/Libreville}   # Gabon (UTC+1) : statistiques et exports
+  AUDIO_STORAGE_DIR: /srv/backend/var/storage/audio
+  DB_HOST: database
+  POSTGRES_USER: labrec
+
+services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: labrec
+      POSTGRES_USER: labrec
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-labrec}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "labrec", "-d", "labrec"]
+      interval: 5s
+      retries: 20
+    ports:
+      - "5433:5432"   # 5433 côté hôte : évite un PostgreSQL déjà installé sur le poste
+
+  php:
+    build: { context: ., dockerfile: docker/php/Dockerfile }
+    environment:
+      <<: *backend-env
+      LABREC_DEMO: ${LABREC_DEMO:-1}
+    volumes:
+      - audio:/srv/backend/var/storage/audio
+      - jwt:/srv/backend/config/jwt
+      - demo:/srv/backend/public/demo
+      - bundles:/srv/backend/public/bundles
+    depends_on:
+      database: { condition: service_healthy }
+
+  # Calcul asynchrone des empreintes des MP3 déposés (Symfony Messenger).
+  worker:
+    build: { context: ., dockerfile: docker/php/Dockerfile }
+    command: ["php", "bin/console", "messenger:consume", "async", "scheduler_default", "--time-limit=3600", "--memory-limit=768M", "-vv"]
+    environment:
+      <<: *backend-env
+      LABREC_INIT: "0"
+    volumes:
+      - audio:/srv/backend/var/storage/audio
+      - jwt:/srv/backend/config/jwt
+    depends_on:
+      php: { condition: service_started }
+    restart: unless-stopped
+
+  nginx:
+    build: { context: ., dockerfile: docker/nginx/Dockerfile }
+    ports:
+      - "8080:80"
+    volumes:
+      - demo:/srv/backend/public/demo:ro
+      - bundles:/srv/backend/public/bundles:ro
+    depends_on:
+      - php
+
+volumes:
+  db_data:
+  audio:
+  jwt:
+  demo:
+  bundles:

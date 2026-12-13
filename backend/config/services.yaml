@@ -1,0 +1,29 @@
+parameters:
+    # Fichiers audio déposés au backoffice (volume Docker « audio »).
+    app.audio_dir: '%env(resolve:AUDIO_STORAGE_DIR)%'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/Kernel.php'
+            - '../src/Fingerprint/'
+            - '../src/Comptage/ParametresComptage.php'
+            - '../src/Comptage/ResultatComptage.php'
+            - '../src/Reconnaissance/Seuils.php'
+            - '../src/Reconnaissance/Decision.php'
+            - '../src/Statistiques/FiltreStats.php'
+            - '../src/ApiResource/'
+            - '../src/Message/'
+            - '../src/Entity/'
+            - '../src/Demo/'
+            - '../src/Redevance/Argent.php'
+            - '../src/Redevance/Periode.php'
+            - '../src/Redevance/ResultatCalcul.php'
+            - '../src/Redevance/RegleMetierException.php'
+
+    App\Comptage\DiffusionStore: '@App\Repository\DiffusionRepository'

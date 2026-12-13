@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>LAB REC — Rapport de diffusions</title>
+<style>
+    @page { margin: 18mm 14mm 18mm 14mm; }
+    body { font-family: "DejaVu Sans", sans-serif; font-size: 9pt; color: #1d2430; }
+    h1 { font-size: 16pt; margin: 0 0 2mm 0; color: #0b3d5c; }
+    h2 { font-size: 11pt; margin: 7mm 0 2mm 0; color: #0b3d5c; border-bottom: 0.4mm solid #0b3d5c; padding-bottom: 1mm; }
+    .meta { color: #5a6472; font-size: 8pt; }
+    .kpis { width: 100%; border-collapse: separate; border-spacing: 2mm 0; margin: 4mm -2mm 0 -2mm; }
+    .kpis td { background: #eef3f7; padding: 3mm; text-align: center; width: 20%; }
+    .kpis .v { font-size: 15pt; font-weight: bold; color: #0b3d5c; }
+    .kpis .l { font-size: 7.5pt; color: #5a6472; }
+    table.t { width: 100%; border-collapse: collapse; }
+    table.t th { background: #0b3d5c; color: #fff; font-weight: bold; text-align: left; padding: 1.5mm; font-size: 8pt; }
+    table.t td { border-bottom: 0.2mm solid #d6dde4; padding: 1.5mm; vertical-align: top; }
+    table.t tr:nth-child(even) td { background: #f7f9fb; }
+    .n { text-align: right; white-space: nowrap; }
+    .small { font-size: 7.5pt; color: #5a6472; }
+    .footer { position: fixed; bottom: -10mm; left: 0; right: 0; font-size: 7pt; color: #8a94a3; text-align: center; }
+</style>
+</head>
+<body>
+<div class="footer">LAB REC — rapport généré le {{ genereLe|date('d/m/Y à H:i') }} (heure locale, {{ fuseau }}){% if utilisateur %} par {{ utilisateur }}{% endif %} — diffusions confirmées par au moins {{ filtre.detectionsMin }} détection(s).</div>
+
+<h1>Rapport de diffusions</h1>
+<div class="meta">
+    Période : {{ filtre.libellePeriode }}
+    {% if lieuFiltre %} · Lieu : {{ lieuFiltre.nom }}{% endif %}
+    {% if oeuvreFiltre %} · Oeuvre : {{ oeuvreFiltre.titre }} — {{ oeuvreFiltre.artiste }}{% endif %}
+</div>
+
+<table class="kpis"><tr>
+    <td><div class="v">{{ resume.diffusions|number_format(0, ',', ' ') }}</div><div class="l">diffusions</div></td>
+    <td><div class="v">{{ resume.oeuvres|number_format(0, ',', ' ') }}</div><div class="l">oeuvres distinctes</div></td>
+    <td><div class="v">{{ resume.lieux|number_format(0, ',', ' ') }}</div><div class="l">lieux</div></td>
+    <td><div class="v">{{ (resume.dureeSecondes / 3600)|number_format(1, ',', ' ') }} h</div><div class="l">de musique identifiée</div></td>
+    <td><div class="v">{{ detections.total > 0 ? (100 * detections.reconnues / detections.total)|number_format(0) : 0 }} %</div><div class="l">fenêtres reconnues</div></td>
+</tr></table>
+
+<h2>Diffusions par oeuvre</h2>
+{% if oeuvres is empty %}
+    <p class="small">Aucune diffusion sur la période.</p>
+{% else %}
+<table class="t">
+    <thead><tr><th>#</th><th>Titre / artiste</th><th>ISRC</th><th>Ayants droit</th><th class="n">Diffusions</th><th class="n">Lieux</th><th class="n">Durée</th></tr></thead>
+    <tbody>
+    {% for o in oeuvres %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td><strong>{{ o.titre }}</strong><br><span class="small">{{ o.artiste }}</span></td>
+            <td class="small">{{ o.isrc ?? '—' }}</td>
+            <td class="small">{{ ayants[o.oeuvreId] ?? '' ?: '—' }}</td>
+            <td class="n"><strong>{{ o.diffusions }}</strong></td>
+            <td class="n">{{ o.lieux }}</td>
+            <td class="n">{{ (o.dureeSecondes / 60)|number_format(0) }} min</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
+<h2>Diffusions par lieu</h2>
+{% if lieux is empty %}
+    <p class="small">Aucune diffusion sur la période.</p>
+{% else %}
+<table class="t">
+    <thead><tr><th>Lieu</th><th>Type</th><th>Ville</th><th class="n">Diffusions</th><th class="n">Oeuvres</th></tr></thead>
+    <tbody>
+    {% for l in lieux %}
+        <tr>
+            <td><strong>{{ l.nom }}</strong></td>
+            <td>{{ l.type|replace({'_': ' '}) }}</td>
+            <td>{{ l.ville ?? '—' }}</td>
+            <td class="n"><strong>{{ l.diffusions }}</strong></td>
+            <td class="n">{{ l.oeuvres }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+</body>
+</html>

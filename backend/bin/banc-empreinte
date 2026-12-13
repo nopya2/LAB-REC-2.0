@@ -1,0 +1,89 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * Banc de mesure de l'empreinte LAB REC (sans base de données).
+ *
+ * Indexe N titres synthétiques, puis tente de reconnaître un extrait de 10 s de chacun,
+ * dégradé « comme dans un maquis » à plusieurs niveaux de bruit, ainsi que des titres hors
+ * catalogue (fausses reconnaissances). Les résultats alimentent docs/fingerprint-spec.md.
+ *
+ * Usage : php bin/banc-empreinte [nb_titres=30] [duree_s=60] [score_min=15] [marge_min=2.0]
+ */
+
+declare(strict_types=1);
+
+use App\Demo\BarSimulator;
+use App\Demo\Rng;
+use App\Demo\SongSynth;
+use App\Fingerprint\FingerprintConfig;
+use App\Fingerprint\Fingerprinter;
+use App\Fingerprint\InMemoryIndex;
+use App\Fingerprint\OffsetVoter;
+use App\Reconnaissance\MatchDecider;
+use App\Reconnaissance\Seuils;
+
+require dirname(__DIR__).'/vendor/autoload.php';
+ini_set('memory_limit', '2G');
+
+$nb = (int) ($argv[1] ?? 30);
+$duree = (float) ($argv[2] ?? 60);
+$seuils = new Seuils((int) ($argv[3] ?? 15), (float) ($argv[4] ?? 2.0));
+$sr = FingerprintConfig::SAMPLE_RATE;
+$snrs = [5.0, 0.0, -3.0, -6.0];
+
+$fp = new Fingerprinter();
+$voter = new OffsetVoter();
+$decider = new MatchDecider();
+$index = new InMemoryIndex();
+$rng = new Rng(2026);
+$extraits = []; // id => [pcm propre 10 s, début (s)]
+
+$t0 = microtime(true);
+for ($id = 1; $id <= $nb; ++$id) {
+    $pcm = SongSynth::song($id, $duree);
+    $index->add($id, $fp->fingerprint($pcm));
+    $debut = (int) ((3 + $rng->float() * ($duree - 15)) * $sr);
+    $extraits[$id] = [array_slice($pcm, $debut, 10 * $sr), $debut / $sr];
+    unset($pcm);
+}
+printf("Catalogue : %d titres de %.0f s, %d empreintes (%.1f s)\n", $nb, $duree, $index->size(), microtime(true) - $t0);
+printf("Seuils : score ≥ %d et ≥ %.1f × le 2e candidat\n\n", $seuils->scoreMin, $seuils->margeMin);
+printf("%-8s %-12s %-12s %-16s %s\n", 'SNR', 'reconnus', 'top-1 brut', 'score médian', 'erreur de position max');
+
+foreach ($snrs as $snr) {
+    $ok = $top1 = 0;
+    $scores = [];
+    $erreurMax = 0.0;
+    foreach ($extraits as $id => [$propre, $debut]) {
+        $hashes = $fp->fingerprint(BarSimulator::record($propre, $snr, $rng));
+        $candidats = $voter->rank($index->votes($hashes), count($hashes));
+        $decision = $decider->decider($candidats, $seuils);
+        $top1 += ($candidats[0]->oeuvreId ?? null) === $id ? 1 : 0;
+        $scores[] = $decision->score;
+        if ($decision->estReconnu() && $decision->retenu->oeuvreId === $id) {
+            ++$ok;
+            $erreurMax = max($erreurMax, abs($decision->retenu->offsetSeconds() - $debut));
+        }
+    }
+    sort($scores);
+    printf("%+4.0f dB  %2d/%-9d %2d/%-9d %-16d %.2f s\n", $snr, $ok, $nb, $top1, $nb, $scores[intdiv(count($scores), 2)], $erreurMax);
+}
+
+echo "\n";
+$faux = 0;
+$pires = [];
+for ($seed = 9001; $seed < 9001 + $nb; ++$seed) {
+    $extrait = array_slice(SongSynth::song($seed, 20), 5 * $sr, 10 * $sr);
+    $hashes = $fp->fingerprint(BarSimulator::record($extrait, 5.0, $rng));
+    $decision = $decider->decider($voter->rank($index->votes($hashes), count($hashes)), $seuils);
+    if ($decision->estReconnu()) {
+        ++$faux;
+        printf("  faux positif : titre inconnu %d pris pour le titre %d (score %d, 2e %d, confiance %.2f)\n",
+            $seed, $decision->retenu->oeuvreId, $decision->score, $decision->scoreSecond, $decision->confiance);
+    }
+    $pires[] = [$decision->score, $decision->scoreSecond];
+}
+rsort($pires);
+printf("Hors catalogue : %d fausse(s) reconnaissance(s) sur %d ; pire score/2e : %d/%d\n", $faux, $nb, ...$pires[0]);
+printf("Durée totale : %.0f s\n", microtime(true) - $t0);

@@ -1,0 +1,14 @@
+# Musique de test (droits d'auteur) : ne pas versionner
+/videos-audios/
+*.mp3
+*.mp4
+
+# Éditeurs / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Environnements locaux
+.env.local
+.env.*.local

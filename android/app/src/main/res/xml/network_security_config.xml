@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Prototype : HTTP en clair autorisé pour tester contre un serveur local
+  (http://10.0.2.2:8080 depuis l'émulateur, http://192.168.x.x:8080 sur le Wi-Fi).
+  En production : HTTPS uniquement, supprimer cleartextTrafficPermitted.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

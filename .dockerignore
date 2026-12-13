@@ -1,0 +1,10 @@
+**/node_modules
+**/vendor
+!backoffice/vendor
+backend/var
+backend/.phpunit.cache
+backoffice/dist
+backoffice/.angular
+android
+.git
+videos-audios

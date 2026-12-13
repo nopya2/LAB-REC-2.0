@@ -1,0 +1,102 @@
+{% set libelles = {a_emettre: 'À émettre (brouillon)', emis: 'Émis', paye_partiellement: 'Payé partiellement', paye: 'Payé', en_retard: 'En retard', annule: 'Annulé'} %}
+{% set types = {bar: 'Bar', snack_bar: 'Snack-bar', maquis: 'Maquis', restaurant: 'Restaurant', boite_de_nuit: 'Boîte de nuit', hotel: 'Hôtel', commerce: 'Commerce', autre: 'Autre'} %}
+{% macro m(v, devise) %}{{ v|number_format(v == v|round ? 0 : 2, ',', ' ') }} {{ devise }}{% endmacro %}
+{% import _self as f %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Avis de redevance {{ avis.numero ?? '' }}</title>
+{% include 'redevances/_style.html.twig' %}
+<style>
+    .entete { width: 100%; border-collapse: collapse; }
+    .entete td { vertical-align: top; padding: 0; }
+    .cadre { border: 0.3mm solid #d6dde4; padding: 3mm 4mm; }
+    .cadre .titre { font-size: 7.5pt; color: #5a6472; text-transform: uppercase; letter-spacing: 0.2mm; margin-bottom: 1mm; }
+    .total { background: #0b1f33; color: #fff; padding: 4mm 5mm; margin-top: 5mm; }
+    .total table { width: 100%; }
+    .total .l { font-size: 9pt; color: #b9c4d0; }
+    .total .v { font-size: 17pt; font-weight: bold; text-align: right; }
+    .total .v span { color: #e8731a; }
+    .filigrane { position: fixed; top: 105mm; left: 10mm; font-size: 54pt; color: #f3d5d5; transform: rotate(-30deg); }
+</style>
+</head>
+<body>
+{% if avis.statut == 'annule' %}<div class="filigrane">ANNULÉ</div>{% elseif avis.statut == 'a_emettre' %}<div class="filigrane">BROUILLON</div>{% endif %}
+<div class="footer">LAB REC — avis {{ avis.numero ?? 'non émis' }} — édité le {{ genereLe|date('d/m/Y à H:i') }}. Montants en {{ avis.devise }}. Le détail du calcul est figé à l'émission.</div>
+
+<div class="bandeau">
+    <div class="marque">LAB <span>REC</span></div>
+    <div class="sous">Gestion collective des droits — redevance pour la diffusion publique de musique</div>
+</div>
+
+<table class="entete"><tr>
+    <td style="width: 55%">
+        <h1>Avis de redevance</h1>
+        <div style="font-size: 11pt; font-weight: bold; color: #1259a8;">{{ avis.numero ?? 'Non émis' }}</div>
+        <div class="meta" style="margin-top: 2mm">
+            Période : <strong>{{ periode.libelle }}</strong> (du {{ avis.periodeDebut|date('d/m/Y') }} au {{ avis.periodeFin|date('d/m/Y') }})<br>
+            {% if avis.dateEmission %}Émis le {{ avis.dateEmission|date('d/m/Y') }}{% if avis.emisPar %} par {{ avis.emisPar }}{% endif %}<br>{% endif %}
+            {% if avis.dateEcheance %}<strong style="color: #1d2430">À régler avant le {{ avis.dateEcheance|date('d/m/Y') }}</strong><br>{% endif %}
+            Barème : {{ avis.baremeVersion.libelle }}
+        </div>
+        <div style="margin-top: 2mm"><span class="statut statut-{{ avis.statut }}">{{ libelles[avis.statut] ?? avis.statut }}</span></div>
+    </td>
+    <td style="width: 45%">
+        <div class="cadre">
+            <div class="titre">Établissement</div>
+            <strong>{{ lieu.nom ?? avis.lieu.nom }}</strong><br>
+            {{ types[lieu.type ?? ''] ?? lieu.type ?? '' }}{% if lieu.categorie ?? null %} — catégorie {{ lieu.categorie }}{% endif %}<br>
+            {% if lieu.adresse ?? null %}{{ lieu.adresse }}<br>{% endif %}
+            {{ lieu.quartier ?? '' }}{% if (lieu.quartier ?? null) and (lieu.ville ?? null) %}, {% endif %}{{ lieu.ville ?? '' }}<br>
+            {% if lieu.exploitant ?? null %}Exploitant : {{ lieu.exploitant }}{% if lieu.telephone ?? null %} — {{ lieu.telephone }}{% endif %}{% endif %}
+        </div>
+    </td>
+</tr></table>
+
+<h2>Détail du calcul</h2>
+<table class="t">
+    <thead><tr><th>Élément</th><th>Détail</th><th class="n">Montant</th></tr></thead>
+    <tbody>
+    {% for l in avis.detail %}
+        <tr><td>{{ l.libelle }}</td><td class="small">{{ l.detail }}</td><td class="n">{{ f.m(l.montant, avis.devise) }}</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot>
+        <tr><td colspan="2">Redevance de la période</td><td class="n">{{ f.m(avis.montantTotalUnites, avis.devise) }}</td></tr>
+    </tfoot>
+</table>
+<p class="small">
+    Diffusions comptées sur la période : {{ avis.nbDiffusions }}.
+    {% set caract = [] %}
+    {% if lieu.surfaceM2 ?? null %}{% set caract = caract|merge([lieu.surfaceM2 ~ ' m²']) %}{% endif %}
+    {% if lieu.nbPlaces ?? null %}{% set caract = caract|merge([lieu.nbPlaces ~ ' places']) %}{% endif %}
+    {% if lieu.musiqueLive ?? false %}{% set caract = caract|merge(['musique live']) %}{% endif %}
+    {% if lieu.soirees ?? false %}{% set caract = caract|merge(['soirées']) %}{% endif %}
+    {% if lieu.ouvertureNuit ?? false %}{% set caract = caract|merge(['ouverture de nuit']) %}{% endif %}
+    {% if lieu.saisonnier ?? false %}{% set caract = caract|merge(['saisonnier']) %}{% endif %}
+    {% if caract is not empty %}Caractéristiques retenues : {{ caract|join(', ') }}.{% endif %}
+</p>
+
+<h2>Situation</h2>
+<table class="t">
+    <tbody>
+        <tr><td>Redevance</td><td class="n">{{ f.m(avis.montantTotalUnites, avis.devise) }}</td></tr>
+        {% if avis.penalitesUnites > 0 %}<tr><td>Pénalités de retard</td><td class="n">{{ f.m(avis.penalitesUnites, avis.devise) }}</td></tr>{% endif %}
+        {% for p in paiements %}
+            <tr><td class="small">Paiement du {{ p.datePaiement|date('d/m/Y') }} — {{ moyens[p.moyen] ?? p.moyen }}{% if p.reference %} (réf. {{ p.reference }}){% endif %}</td><td class="n">− {{ f.m(p.montantUnites, avis.devise) }}</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<div class="total"><table><tr>
+    <td class="l">{% if avis.statut == 'annule' %}Avis annulé{% if avis.motifAnnulation %} : {{ avis.motifAnnulation }}{% endif %}{% elseif avis.resteAPayerUnites > 0 %}Reste à payer{% if avis.dateEcheance %} avant le {{ avis.dateEcheance|date('d/m/Y') }}{% endif %}{% else %}Avis soldé — merci{% endif %}</td>
+    <td class="v">{{ avis.resteAPayerUnites|number_format(0, ',', ' ') }} <span>{{ avis.devise }}</span></td>
+</tr></table></div>
+
+<p class="small" style="margin-top: 4mm">
+    Moyens de paiement acceptés : espèces (contre reçu), mobile money, virement. Rappelez le numéro {{ avis.numero ?? 'de l\'avis' }} en référence.
+    Passé l'échéance, une pénalité de retard s'applique par mois entamé sur le montant restant dû, dans la limite d'un plafond.
+</p>
+</body>
+</html>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône : onde sonore orange sur fond bleu nuit. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#0B1F33" android:pathData="M54,4a50,50 0,1 1,0 100a50,50 0,1 1,0 -100z" />
+    <path android:fillColor="#E8731A"
+        android:pathData="M28,46h6v16h-6z M40,36h6v36h-6z M52,26h6v56h-6z M64,38h6v32h-6z M76,48h6v12h-6z" />
+</vector>

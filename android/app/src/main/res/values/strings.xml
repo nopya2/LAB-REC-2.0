@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LAB REC</string>
+    <string name="canal_ecoute">Écoute en cours</string>
+    <string name="canal_ecoute_desc">Notification permanente pendant l\'écoute du lieu</string>
+</resources>

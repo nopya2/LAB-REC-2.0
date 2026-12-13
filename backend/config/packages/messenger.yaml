@@ -1,0 +1,22 @@
+framework:
+    messenger:
+        failure_transport: failed
+
+        transports:
+            # File d'attente dans PostgreSQL : pas de Redis/RabbitMQ à installer.
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                retry_strategy:
+                    max_retries: 2
+                    delay: 5000
+            failed: 'doctrine://default?queue_name=failed'
+            sync: 'sync://'
+
+        routing:
+            App\Message\IndexerOeuvre: async
+
+when@test:
+    framework:
+        messenger:
+            transports:
+                async: 'in-memory://'

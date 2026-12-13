@@ -1,0 +1,9 @@
+twig:
+    file_name_pattern: '*.twig'
+    # Le filtre |date affiche les heures dans le fuseau du pays d'exploitation.
+    date:
+        timezone: '%env(APP_FUSEAU)%'
+
+when@test:
+    twig:
+        strict_variables: true

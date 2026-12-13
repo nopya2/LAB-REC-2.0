@@ -1,0 +1,27 @@
+api_platform:
+    title: LAB REC
+    description: |
+        API de LAB REC : comptage des diffusions musicales dans les bars, snack-bars, maquis, restaurants et boîtes de nuit.
+        Authentification : POST /api/login {"email", "password"} → jeton JWT, à passer dans l'en-tête « Authorization: Bearer <jeton> ».
+    version: 1.0.0
+    formats:
+        jsonld: ['application/ld+json']
+        json: ['application/json']
+        multipart: ['multipart/form-data']
+    patch_formats:
+        json: ['application/merge-patch+json']
+    docs_formats:
+        jsonld: ['application/ld+json']
+        jsonopenapi: ['application/vnd.openapi+json']
+        html: ['text/html']
+    swagger:
+        api_keys:
+            JWT:
+                name: Authorization
+                type: header
+    defaults:
+        stateless: true
+        pagination_items_per_page: 30
+        pagination_maximum_items_per_page: 500
+        cache_headers:
+            vary: ['Content-Type', 'Authorization', 'Origin']

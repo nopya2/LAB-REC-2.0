@@ -1,0 +1,57 @@
+{% set types = {bar: 'Bar', snack_bar: 'Snack-bar', maquis: 'Maquis', restaurant: 'Restaurant', boite_de_nuit: 'Boîte de nuit', hotel: 'Hôtel', commerce: 'Commerce', autre: 'Autre'} %}
+{% macro m(v) %}{{ v|number_format(0, ',', ' ') }}{% endmacro %}
+{% import _self as f %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>LAB REC — Synthèse des redevances</title>
+{% include 'redevances/_style.html.twig' %}
+</head>
+<body>
+<div class="footer">LAB REC — synthèse générée le {{ genereLe|date('d/m/Y à H:i') }}{% if utilisateur %} par {{ utilisateur }}{% endif %}. Montants en {{ s.devise }} ; avis émis uniquement (hors brouillons et annulés).</div>
+
+<div class="bandeau">
+    <div class="marque">LAB <span>REC</span></div>
+    <div class="sous">Synthèse financière des redevances</div>
+</div>
+<h1>Synthèse des redevances</h1>
+<div class="meta">Périodes commençant {% if du %}à partir du {{ du|date('d/m/Y') }}{% else %}depuis l'origine{% endif %}{% if au %} jusqu'au {{ au|date('d/m/Y') }}{% endif %}.</div>
+
+<table class="kpis"><tr>
+    <td><div class="v">{{ f.m(s.kpis.du) }}</div><div class="l">dû ({{ s.kpis.nbEmis }} avis)</div></td>
+    <td><div class="v">{{ f.m(s.kpis.encaisse) }}</div><div class="l">encaissé{% if s.kpis.tauxRecouvrement is not null %} ({{ s.kpis.tauxRecouvrement|number_format(1, ',', ' ') }} %){% endif %}</div></td>
+    <td><div class="v">{{ f.m(s.kpis.reste) }}</div><div class="l">reste à encaisser</div></td>
+    <td><div class="v" style="color: #a32323">{{ f.m(s.kpis.retard) }}</div><div class="l">en retard ({{ s.kpis.nbRetard }} avis)</div></td>
+    <td><div class="v">{{ f.m(s.kpis.aEmettre) }}</div><div class="l">à émettre ({{ s.kpis.nbAEmettre }} avis)</div></td>
+</tr></table>
+
+{% for bloc in [{titre: 'Par zone', lignes: s.parZone, type: false}, {titre: 'Par type d\'établissement', lignes: s.parType, type: true}, {titre: 'Par mois de période', lignes: s.parMois, type: false}] %}
+<h2>{{ bloc.titre }}</h2>
+{% if bloc.lignes is empty %}<p class="small">Aucun avis émis.</p>{% else %}
+<table class="t">
+    <thead><tr><th></th><th class="n">Avis</th><th class="n">Dû</th><th class="n">Encaissé</th><th class="n">Reste</th><th class="n">Dont en retard</th></tr></thead>
+    <tbody>
+    {% for l in bloc.lignes %}
+        <tr><td>{{ bloc.type ? (types[l.cle] ?? l.cle) : l.cle }}</td><td class="n">{{ l.avis }}</td><td class="n">{{ f.m(l.du) }}</td><td class="n">{{ f.m(l.encaisse) }}</td><td class="n">{{ f.m(l.reste) }}</td><td class="n">{{ f.m(l.retard) }}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+{% endfor %}
+
+<h2>Montants à reverser aux ayants droit</h2>
+<p class="small">Répartitions validées (encaissements nets des frais de gestion).</p>
+{% if reversements.beneficiaires is empty %}<p class="small">Aucune répartition validée.</p>{% else %}
+<table class="t">
+    <thead><tr><th>Ayant droit</th><th>Mobile money</th><th class="n">Œuvres</th><th class="n">Montant</th></tr></thead>
+    <tbody>
+    {% for b in reversements.beneficiaires %}
+        <tr><td>{{ b.nom }}</td><td class="small">{{ b.numeroMobileMoney ?? '—' }}</td><td class="n">{{ b.oeuvres }}</td><td class="n">{{ f.m(b.montant) }}</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><td colspan="3">Compte d'attente (clés incomplètes, diffusions inconnues)</td><td class="n">{{ f.m(reversements.attente) }}</td></tr></tfoot>
+</table>
+{% endif %}
+</body>
+</html>

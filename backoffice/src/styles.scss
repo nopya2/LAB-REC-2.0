@@ -1,0 +1,144 @@
+/* Thème : Tabler 1.6 (vendor/tabler), icônes Tabler Icons (vendor/tabler-icons) — voir angular.json.
+   Ce fichier applique la charte graphique LAB REC par-dessus Tabler (jetons --lr-*), puis les ajustements propres au backoffice. */
+
+/* ── Charte graphique LAB REC ─────────────────────────────────────────────
+   Bleu Estuaire   #1259a8  primaire : boutons, liens, graphiques (6,9:1 sur blanc)
+   Orange Okoumé   #e8731a  accent de marque : logo, pictos, repères — jamais en texte sur fond clair (3:1)
+   Orange texte    #b3530c  orange lisible sur fond clair (5:1)
+   Nuit d'Akanda   #0b1f33  barre latérale, en-têtes sombres
+   Vert Forêt      #1f7a4d  succès, « indexée », « autorisé »
+   Rouge alerte    #d63939  erreurs, suppression (texte sur fond pâle : #b42318)
+   Sable           #f7f5f0  fond de page
+   Encre / Ardoise #1d2430 / #5b6675  texte principal / secondaire
+   Typo : pile système (Segoe UI, Roboto…) — rien à télécharger, chiffres tabulaires pour les données.
+   Thème sombre (html[data-bs-theme=dark]) : fond #08131f, cartes #0f2236, texte #e6eaf0, primaire #5a9ae6 (texte nuit dessus). */
+:root, [data-bs-theme=light] {
+  --lr-bleu: #1259a8;
+  --lr-bleu-fonce: #0d4685;
+  --lr-orange: #e8731a;
+  --lr-orange-texte: #b3530c;
+  --lr-nuit: #0b1f33;
+  --lr-foret: #1f7a4d;
+  --lr-rouge: #d63939;
+  --lr-rouge-texte: #b42318;
+  --lr-sable: #f7f5f0;
+  --lr-encre: #1d2430;
+  --lr-ardoise: #5b6675;
+
+  /* Tabler dérive boutons, liens, badges -lt, focus… de ces variables. */
+  --tblr-primary: var(--lr-bleu);
+  --tblr-primary-rgb: 18, 89, 168;
+  --tblr-primary-darken: var(--lr-bleu-fonce);
+  --tblr-brand: var(--lr-bleu);
+  --tblr-link-color: var(--lr-bleu);
+  --tblr-link-color-rgb: 18, 89, 168;
+  --tblr-link-hover-color: var(--lr-bleu-fonce);
+  --tblr-success: var(--lr-foret);
+  --tblr-success-rgb: 31, 122, 77;
+  --tblr-green: var(--lr-foret);
+  --tblr-orange: var(--lr-orange);
+  --tblr-body-bg: var(--lr-sable);
+  --tblr-body-color: var(--lr-encre);
+  --tblr-secondary-color: var(--lr-ardoise);
+  --tblr-border-radius: 6px;
+  --tblr-border-color: #dce1e7;
+  --tblr-danger: var(--lr-rouge);
+
+  /* Graphiques : une seule série en Bleu Estuaire (validée ≥ 3:1 sur blanc). */
+  --lr-barre: var(--lr-bleu);
+  --lr-barre-survol: var(--lr-bleu-fonce);
+  --lr-texte: var(--lr-encre);
+  --lr-texte-2: var(--lr-ardoise);
+  --lr-grille: var(--tblr-border-color);
+  --lr-survol: color-mix(in oklab, var(--lr-barre) 7%, transparent);
+  /* Catégorielle (ordre fixe, validée daltonisme + contraste ; 6 teintes au plus, au-delà : gris « autres »). */
+  --lr-cat-1: #1259a8; --lr-cat-2: #e8731a; --lr-cat-3: #1f7a4d; --lr-cat-4: #8b5cf6; --lr-cat-5: #d6336c; --lr-cat-6: #0ea5b7;
+}
+
+/* Thème sombre : mêmes rôles, teintes éclaircies pour tenir les contrastes sur fond nuit. */
+[data-bs-theme=dark] {
+  --tblr-body-bg: #08131f;
+  --tblr-bg-surface: #0f2236;
+  --tblr-bg-surface-secondary: #13283e;
+  --tblr-bg-surface-tertiary: #0b1a2b;
+  --tblr-body-color: #e6eaf0;
+  --tblr-secondary-color: #9aa7b8;
+  --tblr-border-color: #22384f;
+  --tblr-primary: #5a9ae6;
+  --tblr-primary-rgb: 90, 154, 230;
+  --tblr-primary-fg: var(--lr-nuit);
+  --tblr-primary-darken: #8ab8ee;
+  --tblr-link-color: #5a9ae6;
+  --tblr-link-color-rgb: 90, 154, 230;
+  --tblr-link-hover-color: #8ab8ee;
+  --tblr-success: #3fb37a;
+  --tblr-success-rgb: 63, 179, 122;
+  --tblr-green: #3fb37a;
+  --lr-orange-texte: #f29a4f;
+  --lr-rouge-texte: #f28b8b;
+  --lr-barre: #5a9ae6;
+  --lr-barre-survol: #8ab8ee;
+  --lr-cat-1: #4a8ee0; --lr-cat-2: #e8731a; --lr-cat-3: #2e9a63; --lr-cat-4: #9575f0; --lr-cat-5: #e0457e; --lr-cat-6: #1d9fb2;
+  --lr-texte: #e6eaf0;
+  --lr-texte-2: #9aa7b8;
+}
+
+/* Barre latérale « Nuit d'Akanda » : lien actif sur fond éclairci, icône orange. */
+.navbar-vertical[data-bs-theme=dark] {
+  --tblr-bg-surface: var(--lr-nuit);
+  --tblr-navbar-bg: var(--lr-nuit);
+  background: var(--lr-nuit);
+  .navbar-nav .nav-item.active > .nav-link {
+    background: rgba(255, 255, 255, .08);
+    .nav-link-icon { color: var(--lr-orange); }
+  }
+}
+
+/* Barre repliée (icônes seules, dépliée au survol) : on masque le nom et le bouton tant qu'elle est fermée. */
+@media (min-width: 992px) {
+  .lr-entete-barre { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: .5rem; }
+  html[data-bs-sidebar^=folded] .navbar-vertical:not(:hover):not(:has(:focus-visible)) {
+    .lr-marque .nom, .lr-epingle { display: none !important; }
+    .lr-entete-barre { justify-content: center; }
+  }
+}
+.lr-epingle, .lr-epingle:hover, .lr-epingle:focus, .lr-epingle:active { background: transparent !important; border-color: transparent !important; box-shadow: none; }
+.lr-epingle { color: rgba(255, 255, 255, .7) !important; }
+.lr-epingle:hover, .lr-epingle:focus-visible { color: #fff !important; background: rgba(255, 255, 255, .1) !important; }
+
+/* Cloche : pastille rouge sur l'icône, menu à largeur fixe et défilant. */
+.lr-cloche { position: relative; }
+.lr-pastille { position: absolute; top: .3rem; right: .35rem; width: .625rem; height: .625rem; border-radius: 50%;
+  background: var(--tblr-danger); box-shadow: 0 0 0 2px var(--tblr-bg-surface); pointer-events: none; }
+.lr-menu-notifs { width: 24rem; max-width: calc(100vw - 2rem); }
+.lr-liste-notifs { max-height: 26rem; overflow-y: auto; }
+.lr-point { width: 1.25rem; }
+.dropdown-header.text-transform-none { text-transform: none; letter-spacing: 0; font-size: .875rem; line-height: 1.35; }
+
+/* Chiffres alignés dans les indicateurs et les tableaux. */
+.table, .card .h1, .card .h2, .card .h3, .card .fw-bold { font-variant-numeric: tabular-nums; }
+
+.text-orange { color: var(--lr-orange-texte) !important; }
+/* Badges pâles : texte assombri pour tenir 4,5:1 (l'orange et le rouge purs n'y suffisent pas). */
+.bg-orange-lt { color: var(--lr-orange-texte) !important; }
+.bg-red-lt { color: var(--lr-rouge-texte) !important; }
+
+/* Hôte de composant transparent pour la mise en page (pagination, en-têtes de fenêtres…). */
+.d-contents { display: contents; }
+
+/* Marque dans la barre latérale. */
+/* La barre est toujours sombre : le nom reste blanc, sans soulignement, y compris au survol et au focus. */
+.lr-marque, .lr-marque:hover, .lr-marque:focus, .lr-marque:visited { color: #fff; text-decoration: none; }
+.lr-marque:hover .nom { opacity: .9; }
+.lr-marque { display: flex; align-items: center; gap: .6rem;
+  .nom { font-weight: 700; letter-spacing: .04em; }
+  .sous { display: block; font-size: .7rem; font-weight: 400; opacity: .65; letter-spacing: 0; } }
+
+/* Tableaux : actions groupées à droite. */
+.table .actions { white-space: nowrap; text-align: end; width: 1%; }
+
+/* Indicateur de chargement en haut des cartes. */
+.lr-chargement { height: 2px; margin-bottom: -2px; border-radius: 0; }
+
+/* Leaflet sous les fenêtres modales et la barre latérale. */
+.leaflet-container { z-index: 0; font: inherit; }
