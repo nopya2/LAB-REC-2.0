@@ -3,6 +3,9 @@
 *.mp3
 *.mp4
 
+# Outils de génération de la documentation
+docs/outils/node_modules/
+
 # Éditeurs / OS
 .idea/
 .vscode/

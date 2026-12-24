@@ -49,6 +49,9 @@ import { messageErreur } from '../core/auth.interceptor';
             </form>
           </div>
         </div>
+        <div class="text-center text-secondary mt-3">
+          <a href="/aide/" class="link-secondary"><i class="ti ti-device-mobile-down me-1"></i>Application Android et guide utilisateur</a>
+        </div>
       </div>
     </div>
   `,

@@ -5,3 +5,8 @@ local.properties
 .idea/
 *.iml
 .kotlin/
+
+# Signature de l'APK release : jamais dans le dépôt
+signature.properties
+*.jks
+*.keystore

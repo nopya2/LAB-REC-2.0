@@ -220,11 +220,15 @@ Une couverture faible signale un téléphone souvent éteint, déplacé, mal pla
 
 ## 9. L'appli Android
 
+### Installer l'appli
+
+Sur le téléphone, ouvrez **http://69.62.105.6:8080/aide/** et touchez **Télécharger l'APK**. Ouvrez le fichier ; si Android le demande, autorisez le navigateur à installer des applications inconnues, puis touchez **Installer**. Pour une mise à jour, installez la nouvelle version par-dessus l'ancienne. Sur un parc de téléphones, l'appli est plutôt installée par la gestion de flotte (MDM). La même page donne accès à ce guide, et un lien y mène depuis la page de connexion du backoffice.
+
 ### Premier démarrage
 
 L'écran de connexion propose deux onglets :
 
-- **Code d'enrôlement**, pour un téléphone installé à demeure : saisissez l'adresse du serveur et le code créé dans le backoffice, puis touchez **Enrôler ce téléphone**. Le lieu est fixé par le code.
+- **Code d'enrôlement**, pour un téléphone installé à demeure : vérifiez l'adresse du serveur (http://69.62.105.6:8080, déjà remplie), saisissez le code créé dans le backoffice, puis touchez **Enrôler ce téléphone**. Le lieu est fixé par le code.
 - **Compte agent**, pour un contrôle ponctuel, un essai ou une démonstration : saisissez votre e-mail et votre mot de passe, puis choisissez le lieu dans la liste (la recherche porte sur le nom et la ville).
 
 Acceptez ensuite les autorisations demandées : micro, position et notifications.

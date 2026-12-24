@@ -10,3 +10,5 @@ RUN npx ng build --configuration production
 FROM nginx:1.27-alpine
 COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist/backoffice/browser /srv/backoffice
+# Guide utilisateur et APK, générés par docs/outils/site-aide.js.
+COPY aide/ /srv/aide/

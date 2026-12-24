@@ -263,7 +263,7 @@ Sur l'écran de connexion, le champ **Serveur** prend l'une de ces valeurs :
 |---|---|
 | Émulateur Android sur le même PC | `http://10.0.2.2:8080` (valeur par défaut) |
 | Vrai téléphone sur le même Wi-Fi que le PC | `http://<IP du PC>:8080`, par ex. `http://192.168.1.20:8080` (`ipconfig` sous Windows, `ip a` sous Linux) |
-| Serveur déployé | `https://labrec.example.org` |
+| Serveur de production | `http://69.62.105.6:8080` (valeur par défaut de l'APK *release*) |
 
 Sous Windows, il faut autoriser le port 8080 dans le pare-feu, dans une console administrateur :
 

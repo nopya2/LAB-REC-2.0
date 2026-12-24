@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LAB REC : application Android et guide</title>
+<style>
+  :root { --nuit: #14213D; --orange: #E8731A; --gris: #6B7A90; --fond: #F1F3F7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.6 Calibri, "Segoe UI", Roboto, Arial, sans-serif; color: var(--nuit); background: #fff; }
+  header { background: var(--nuit); color: #fff; padding: 18px 24px; display: flex; align-items: center; gap: 12px; }
+  header a { color: #fff; text-decoration: none; font-weight: bold; font-size: 20px; display: flex; align-items: center; gap: 10px; }
+  header nav { margin-left: auto; display: flex; gap: 18px; font-size: 15px; }
+  header nav a { font-weight: normal; font-size: 15px; color: #C9D3E0; }
+  main { max-width: 900px; margin: 0 auto; padding: 24px; }
+  h1, h2, h3 { font-family: Cambria, Georgia, serif; line-height: 1.25; }
+  h2 { margin-top: 2.2em; padding-top: .4em; border-top: 1px solid #E3E7EE; }
+  a { color: #1F5FAE; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; font-size: 15px; }
+  th, td { border: 1px solid #C9D3E0; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--fond); }
+  blockquote { margin: 1em 0; padding: 10px 16px; background: var(--fond); border-radius: 8px; }
+  code { background: var(--fond); padding: 1px 5px; border-radius: 4px; }
+  figure { margin: 1.2em 0; }
+  figure img { max-width: 100%; border: 1px solid #E3E7EE; border-radius: 6px; box-shadow: 0 2px 8px rgba(20,33,61,.12); }
+  figcaption { color: var(--gris); font-size: 14px; font-style: italic; }
+  .sommaire { background: var(--fond); border-radius: 10px; padding: 14px 22px; columns: 2; font-size: 15px; }
+  .sommaire li { break-inside: avoid; }
+  .carte { background: var(--fond); border-radius: 12px; padding: 22px 26px; margin: 18px 0; }
+  .bouton { display: inline-block; background: var(--orange); color: #fff; padding: 12px 22px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 17px; margin: 0 8px 8px 0; }
+  .bouton.second { background: var(--nuit); }
+  .petit { color: var(--gris); font-size: 14px; }
+  ol li { margin-bottom: 6px; }
+  @media (max-width: 640px) { .sommaire { columns: 1; } header nav { display: none; } }
+  @media print { header, .sommaire { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <a href="./"><svg viewBox="0 0 108 108" width="34" height="34" aria-hidden="true"><circle cx="54" cy="54" r="50" fill="#0B1F33" stroke="#fff" stroke-width="3"/><path fill="#E8731A" d="M28 46h6v16h-6zM40 36h6v36h-6zM52 26h6v56h-6zM64 38h6v32h-6zM76 48h6v12h-6z"/></svg> LAB REC</a>
+  <nav><a href="./">Télécharger l'appli</a><a href="guide.html">Guide utilisateur</a><a href="/">Backoffice</a></nav>
+</header>
+<main>
+
+<h1>Application Android LAB REC</h1>
+<p>L'application d'écoute compte les musiques diffusées dans un lieu. Elle n'enregistre jamais le son :
+seules des empreintes acoustiques sont envoyées au serveur.</p>
+
+<div class="carte">
+  <p><a class="bouton" href="labrec.apk" download>Télécharger l'APK</a></p>
+  <p class="petit">Version 1.0.0 · 9,1 Mo · publiée le 24 décembre 2026 · Android 8 ou plus récent</p>
+  <p class="petit">Serveur configuré dans l'appli : <code>http://69.62.105.6:8080</code></p>
+</div>
+
+<h2>Installer l'application</h2>
+<ol>
+  <li>Ouvrez cette page sur le téléphone et touchez <strong>Télécharger l'APK</strong>.</li>
+  <li>Ouvrez le fichier téléchargé. Si Android le demande, autorisez votre navigateur à
+      <strong>installer des applications inconnues</strong>, puis revenez en arrière.</li>
+  <li>Touchez <strong>Installer</strong>, puis <strong>Ouvrir</strong>.</li>
+  <li>Connectez le téléphone : <strong>code d'enrôlement</strong> créé dans le backoffice
+      (téléphone installé dans un lieu) ou <strong>compte agent</strong> (contrôle ponctuel).</li>
+  <li>Acceptez les autorisations : micro, position et notifications.</li>
+</ol>
+<p class="petit">Pour mettre à jour, téléchargez et installez la nouvelle version par-dessus l'ancienne :
+les réglages et la file d'attente hors ligne sont conservés. Sur un parc de téléphones,
+préférez l'installation par la gestion de flotte (MDM).</p>
+
+<h2>Documentation</h2>
+<p><a class="bouton second" href="guide.html">Lire le guide utilisateur</a> <a class="bouton second" href="guide-utilisateur.pdf" download>Télécharger le guide (PDF, 1,9 Mo)</a></p>
+<p class="petit">Le guide décrit le backoffice, l'application Android, les redevances et l'administration.</p>
+
+</main>
+</body>
+</html>

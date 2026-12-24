@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide utilisateur LAB REC</title>
+<style>
+  :root { --nuit: #14213D; --orange: #E8731A; --gris: #6B7A90; --fond: #F1F3F7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.6 Calibri, "Segoe UI", Roboto, Arial, sans-serif; color: var(--nuit); background: #fff; }
+  header { background: var(--nuit); color: #fff; padding: 18px 24px; display: flex; align-items: center; gap: 12px; }
+  header a { color: #fff; text-decoration: none; font-weight: bold; font-size: 20px; display: flex; align-items: center; gap: 10px; }
+  header nav { margin-left: auto; display: flex; gap: 18px; font-size: 15px; }
+  header nav a { font-weight: normal; font-size: 15px; color: #C9D3E0; }
+  main { max-width: 900px; margin: 0 auto; padding: 24px; }
+  h1, h2, h3 { font-family: Cambria, Georgia, serif; line-height: 1.25; }
+  h2 { margin-top: 2.2em; padding-top: .4em; border-top: 1px solid #E3E7EE; }
+  a { color: #1F5FAE; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; font-size: 15px; }
+  th, td { border: 1px solid #C9D3E0; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--fond); }
+  blockquote { margin: 1em 0; padding: 10px 16px; background: var(--fond); border-radius: 8px; }
+  code { background: var(--fond); padding: 1px 5px; border-radius: 4px; }
+  figure { margin: 1.2em 0; }
+  figure img { max-width: 100%; border: 1px solid #E3E7EE; border-radius: 6px; box-shadow: 0 2px 8px rgba(20,33,61,.12); }
+  figcaption { color: var(--gris); font-size: 14px; font-style: italic; }
+  .sommaire { background: var(--fond); border-radius: 10px; padding: 14px 22px; columns: 2; font-size: 15px; }
+  .sommaire li { break-inside: avoid; }
+  .carte { background: var(--fond); border-radius: 12px; padding: 22px 26px; margin: 18px 0; }
+  .bouton { display: inline-block; background: var(--orange); color: #fff; padding: 12px 22px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 17px; margin: 0 8px 8px 0; }
+  .bouton.second { background: var(--nuit); }
+  .petit { color: var(--gris); font-size: 14px; }
+  ol li { margin-bottom: 6px; }
+  @media (max-width: 640px) { .sommaire { columns: 1; } header nav { display: none; } }
+  @media print { header, .sommaire { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <a href="./"><svg viewBox="0 0 108 108" width="34" height="34" aria-hidden="true"><circle cx="54" cy="54" r="50" fill="#0B1F33" stroke="#fff" stroke-width="3"/><path fill="#E8731A" d="M28 46h6v16h-6zM40 36h6v36h-6zM52 26h6v56h-6zM64 38h6v32h-6zM76 48h6v12h-6z"/></svg> LAB REC</a>
+  <nav><a href="./">Télécharger l'appli</a><a href="guide.html">Guide utilisateur</a><a href="/">Backoffice</a></nav>
+</header>
+<main>
+<h1 id="guide-utilisateur-lab-rec">Guide utilisateur LAB REC</h1>
+<p><em>Comptage des diffusions musicales et gestion des redevances de droit d&#39;auteur — Gabon</em></p>
+<p>Version du prototype — décembre 2026</p>
+<nav class="sommaire"><strong>Sommaire</strong><ol><li><a href="#1-a-quoi-sert-lab-rec">À quoi sert LAB REC</a></li><li><a href="#2-qui-fait-quoi">Qui fait quoi</a></li><li><a href="#3-se-connecter-au-backoffice">Se connecter au backoffice</a></li><li><a href="#4-le-tableau-de-bord">Le tableau de bord</a></li><li><a href="#5-le-journal-des-diffusions">Le journal des diffusions</a></li><li><a href="#6-le-catalogue-des-uvres">Le catalogue des œuvres</a></li><li><a href="#7-les-lieux">Les lieux</a></li><li><a href="#8-les-telephones-d-39-ecoute">Les téléphones d&#39;écoute</a></li><li><a href="#9-l-39-appli-android">L&#39;appli Android</a></li><li><a href="#10-les-redevances">Les redevances</a></li><li><a href="#11-administration">Administration</a></li><li><a href="#12-questions-frequentes">Questions fréquentes</a></li><li><a href="#13-glossaire">Glossaire</a></li></ol></nav>
+<h2 id="1-a-quoi-sert-lab-rec">1. À quoi sert LAB REC</h2>
+<p>LAB REC compte combien de fois chaque œuvre musicale est diffusée dans les bars, snack-bars, maquis, restaurants et boîtes de nuit. Ces comptages servent à calculer ce que chaque établissement doit au titre du droit d&#39;auteur, puis à reverser l&#39;argent encaissé aux ayants droit des œuvres réellement diffusées.</p>
+<p>Le système comprend trois éléments :</p>
+<ul>
+<li><strong>Le téléphone d&#39;écoute.</strong> Un téléphone Android posé dans l&#39;établissement écoute la musique diffusée. Il ne fait <strong>aucun enregistrement</strong> : il calcule sur place une « empreinte » mathématique du son, que l&#39;on ne peut pas retransformer en musique ou en paroles. Seules ces empreintes partent vers le serveur.</li>
+<li><strong>Le serveur.</strong> Il compare les empreintes au catalogue des œuvres. Quand un titre est reconnu plusieurs fois de suite, il compte <strong>une diffusion</strong>.</li>
+<li><strong>Le backoffice.</strong> C&#39;est le site web utilisé par les équipes. On y consulte les diffusions, on gère le catalogue, les lieux et les téléphones, et on suit les redevances jusqu&#39;à la répartition aux ayants droit.</li>
+</ul>
+<blockquote>
+<p><strong>Bon à savoir.</strong> Un titre joué deux fois de suite compte pour deux diffusions. Deux téléphones dans la même salle ne comptent pas deux fois le même passage. Un titre absent du catalogue n&#39;est pas compté.</p>
+</blockquote>
+<h2 id="2-qui-fait-quoi">2. Qui fait quoi</h2>
+<table>
+<thead>
+<tr>
+<th>Profil</th>
+<th>Accès</th>
+<th>Usage typique</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Administrateur</strong></td>
+<td>Tout le backoffice</td>
+<td>Catalogue, ayants droit et clés, lieux, téléphones, barèmes, émission des avis, répartitions, utilisateurs, référentiels, réglages</td>
+</tr>
+<tr>
+<td><strong>Agent</strong></td>
+<td>Consultation et exports, gestion des lieux, saisie des paiements</td>
+<td>Suivi des lieux, encaissements, contrôles sur le terrain avec son propre téléphone</td>
+</tr>
+<tr>
+<td><strong>Téléphone enrôlé</strong></td>
+<td>Appli Android uniquement, pour un seul lieu</td>
+<td>Écoute permanente dans un établissement</td>
+</tr>
+</tbody></table>
+<p>Un téléphone installé à demeure ne se connecte pas avec un compte agent. Il est <strong>enrôlé</strong> avec un code à usage unique (voir la partie 8). Il reste alors attaché à son lieu et seul un administrateur peut le déplacer.</p>
+<h2 id="3-se-connecter-au-backoffice">3. Se connecter au backoffice</h2>
+<ol>
+<li>Ouvrez l&#39;adresse du backoffice dans un navigateur récent (Chrome, Edge, Firefox).</li>
+<li>Saisissez votre adresse e-mail et votre mot de passe, puis cliquez sur <strong>Se connecter</strong>.</li>
+</ol>
+<p><figure><img src="images/00-connexion.png" alt="Écran de connexion" loading="lazy"><figcaption>Écran de connexion</figcaption></figure></p>
+<p>La session reste ouverte sur cet ordinateur. Pour vous déconnecter ou changer votre mot de passe, cliquez sur votre nom en haut à droite.</p>
+<p>En haut à droite se trouvent aussi :</p>
+<ul>
+<li>le bouton <strong>thème clair / sombre</strong> ;</li>
+<li>la <strong>cloche</strong> des notifications : avis en retard et, pour l&#39;administrateur, avis à émettre, répartition à valider, œuvres dont les clés sont incomplètes et téléphones inactifs. Depuis la cloche, vous pouvez aussi activer les notifications du navigateur.</li>
+</ul>
+<h3 id="le-menu">Le menu</h3>
+<table>
+<thead>
+<tr>
+<th>Rubrique</th>
+<th>Pages</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Tableau de bord</td>
+<td>Vue d&#39;ensemble, carte des lieux, répertoire diffusé</td>
+</tr>
+<tr>
+<td>Diffusions</td>
+<td>Journal détaillé de chaque diffusion</td>
+</tr>
+<tr>
+<td>Catalogue</td>
+<td>Œuvres, Ayants droit, Clés de répartition</td>
+</tr>
+<tr>
+<td>Terrain</td>
+<td>Lieux, Appareils, Couverture</td>
+</tr>
+<tr>
+<td>Redevances</td>
+<td>Synthèse, Avis &amp; paiements, Répartitions, Barèmes, Simulateur</td>
+</tr>
+<tr>
+<td>Administration</td>
+<td>Utilisateurs, Réglages, Référentiels, Journal d&#39;audit</td>
+</tr>
+</tbody></table>
+<p>Toutes les dates et heures sont affichées à l&#39;heure de Libreville, quel que soit le réglage de votre ordinateur.</p>
+<h2 id="4-le-tableau-de-bord">4. Le tableau de bord</h2>
+<p><figure><img src="images/01-tableau-de-bord.png" alt="Tableau de bord" loading="lazy"><figcaption>Tableau de bord</figcaption></figure></p>
+<p><strong>Filtrer.</strong> Choisissez une période (<em>Du</em>, <em>Au</em>) ou un raccourci (<strong>7 jours</strong>, <strong>30 jours</strong>, <strong>Ce mois</strong>, <strong>Cette année</strong>), et éventuellement un lieu. Toute la page se met à jour.</p>
+<p><strong>Les chiffres clés.</strong> Diffusions comptées, œuvres distinctes, lieux avec diffusions, heures de musique identifiée et part des fenêtres d&#39;écoute reconnues.</p>
+<p><strong>Les graphiques.</strong></p>
+<ul>
+<li><em>Top des titres</em> et <em>Diffusions par lieu</em> : cliquez sur un nom pour ouvrir sa fiche.</li>
+<li><em>Diffusions dans le temps</em> : évolution jour par jour ; survolez une barre pour voir sa valeur.</li>
+<li><em>Répertoire diffusé</em> : part des œuvres nationales et étrangères, genres et langues les plus diffusés. Les œuvres pas encore classées apparaissent en gris ; le lien <strong>Classer les œuvres</strong> mène au catalogue.</li>
+</ul>
+<p><strong>La carte des lieux.</strong> Elle a quatre couches, à choisir dans le coin de la carte :</p>
+<table>
+<thead>
+<tr>
+<th>Couche</th>
+<th>Ce qu&#39;elle montre</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Diffusions</td>
+<td>Nombre de diffusions par lieu sur la période</td>
+</tr>
+<tr>
+<td>Couverture</td>
+<td>Part des heures d&#39;ouverture réellement écoutées</td>
+</tr>
+<tr>
+<td>Impayés</td>
+<td>Montant restant dû par lieu à ce jour</td>
+</tr>
+<tr>
+<td>Téléphones</td>
+<td>État des téléphones, mis à jour en direct</td>
+</tr>
+</tbody></table>
+<p>Les lieux proches sont regroupés : cliquez sur un groupe pour zoomer. Un clic sur un lieu ouvre une fiche résumée avec des liens vers ses diffusions, ses avis, sa couverture et sa fiche complète. Le bouton plein écran agrandit la carte.</p>
+<p><strong>Exporter.</strong> <strong>Export CSV</strong> télécharge les diffusions comptées de la période (lisible dans Excel). <strong>Rapport PDF</strong> produit un rapport imprimable.</p>
+<h2 id="5-le-journal-des-diffusions">5. Le journal des diffusions</h2>
+<p><figure><img src="images/08-diffusions.png" alt="Journal des diffusions" loading="lazy"><figcaption>Journal des diffusions</figcaption></figure></p>
+<p>Chaque ligne est une diffusion : date et heure, œuvre, artiste, lieu, téléphone, durée, nombre de détections et niveau de confiance. Les noms de lieu et d&#39;œuvre sont cliquables.</p>
+<p><strong>Filtres disponibles :</strong> période, lieu, œuvre, artiste, origine de l&#39;œuvre (national ou étranger), genre, type de lieu, ville, téléphone, confiance minimale et durée minimale. Les filtres moins courants sont dans <strong>Plus de filtres</strong>. Cochez <em>Comptées seulement</em> pour retirer les passages trop brefs (moins de 2 détections par défaut), qui ne comptent pas dans les statistiques.</p>
+<p><strong>Trier.</strong> Cliquez sur l&#39;en-tête d&#39;une colonne ; un second clic inverse l&#39;ordre.</p>
+<p><strong>Partager une recherche.</strong> Les filtres sont enregistrés dans l&#39;adresse de la page : copiez-la et envoyez-la à un collègue, il verra la même liste.</p>
+<p><strong>Effacer les filtres</strong> remet la liste à zéro. <strong>Export CSV</strong> télécharge la liste avec les mêmes critères ; il contient aussi l&#39;origine, le genre et la langue de chaque œuvre.</p>
+<h2 id="6-le-catalogue-des-uvres">6. Le catalogue des œuvres</h2>
+<p><figure><img src="images/02-catalogue.png" alt="Catalogue" loading="lazy"><figcaption>Catalogue</figcaption></figure></p>
+<p>Le catalogue contient les œuvres que les téléphones peuvent reconnaître. <strong>Une œuvre absente du catalogue n&#39;est jamais comptée.</strong></p>
+<h3 id="ajouter-une-uvre">Ajouter une œuvre</h3>
+<ol>
+<li>Cliquez sur <strong>Nouvelle œuvre</strong>.</li>
+<li>Saisissez le titre, l&#39;artiste, l&#39;album et l&#39;ISRC s&#39;ils sont connus.</li>
+<li>Classez l&#39;œuvre dans la section <em>Classement du répertoire</em> : <strong>origine</strong> (national ou étranger), <strong>genre</strong> et <strong>langue</strong>. Si l&#39;ISRC commence par « GA », l&#39;appli propose « National ».</li>
+<li>Déposez le fichier audio (MP3, WAV, M4A, OGG, FLAC…).</li>
+<li>Cliquez sur <strong>Enregistrer</strong>.</li>
+</ol>
+<p><figure><img src="images/20-nouvelle-oeuvre.png" alt="Dialogue Nouvelle œuvre" loading="lazy"><figcaption>Dialogue Nouvelle œuvre</figcaption></figure></p>
+<p>Le serveur calcule alors les empreintes de l&#39;œuvre. Son statut passe de <em>En attente</em> à <em>Indexation…</em>, puis à <em>Indexée</em> en quelques secondes. Une œuvre <em>Sans audio</em> n&#39;est pas reconnaissable tant qu&#39;on ne lui a pas donné de fichier ; une œuvre en <em>Erreur</em> peut être relancée.</p>
+<p><strong>Rechercher et filtrer.</strong> Les champs <em>Titre…</em> et <em>Artiste…</em> filtrent la liste au fil de la saisie. Les filtres <em>Origine</em> et <em>Genre</em> aident à repérer les œuvres pas encore classées.</p>
+<h3 id="la-fiche-d-39-une-uvre">La fiche d&#39;une œuvre</h3>
+<p>Cliquez sur le titre d&#39;une œuvre pour ouvrir sa fiche.</p>
+<p><figure><img src="images/03-oeuvre.png" alt="Fiche d'une œuvre" loading="lazy"><figcaption>Fiche d'une œuvre</figcaption></figure></p>
+<p>Elle présente, sur la période choisie :</p>
+<ul>
+<li>les diffusions par jour et les <strong>lieux qui la diffusent le plus</strong> ;</li>
+<li>ses <strong>heures de diffusion</strong>, selon le jour de la semaine et l&#39;heure ;</li>
+<li>sa fiche : métadonnées, classement, ayants droit et état des clés de répartition ;</li>
+<li>les <strong>revenus déjà répartis</strong>, par répartition validée, avec la part restée au compte d&#39;attente ;</li>
+<li>ses dernières diffusions.</li>
+</ul>
+<h3 id="ayants-droit-et-cles-de-repartition">Ayants droit et clés de répartition</h3>
+<p><em>Catalogue › Ayants droit</em> liste les auteurs, compositeurs, interprètes, éditeurs et producteurs, avec leur code IPI et leurs coordonnées de paiement (numéro mobile money, téléphone, e-mail). Cliquez sur <strong>Nouvel ayant droit</strong> pour en ajouter un.</p>
+<p><em>Catalogue › Clés de répartition</em> indique, pour chaque œuvre, la part de chaque ayant droit. <strong>Le total doit faire exactement 100 %.</strong> Le bouton <strong>Compléter à 100 %</strong> attribue le reste à la dernière ligne. Tant que les clés d&#39;une œuvre sont incomplètes, les sommes qui lui reviennent restent au compte d&#39;attente ; elles sont reversées à la répartition suivante, une fois les clés complétées.</p>
+<p><figure><img src="images/15-cles.png" alt="Clés de répartition" loading="lazy"><figcaption>Clés de répartition</figcaption></figure></p>
+<h2 id="7-les-lieux">7. Les lieux</h2>
+<p><figure><img src="images/04-lieux.png" alt="Liste des lieux" loading="lazy"><figcaption>Liste des lieux</figcaption></figure></p>
+<h3 id="creer-ou-modifier-un-lieu">Créer ou modifier un lieu</h3>
+<p>Cliquez sur <strong>Nouveau lieu</strong>, ou sur le crayon d&#39;un lieu existant. Renseignez :</p>
+<ul>
+<li><strong>l&#39;identité</strong> : nom de l&#39;établissement, type (bar, maquis, restaurant…), ville, quartier, adresse et exploitant ;</li>
+<li><strong>la position</strong> : latitude et longitude, pour l&#39;afficher sur la carte ;</li>
+<li><strong>les caractéristiques</strong> utilisées par les barèmes : catégorie, surface, places assises et particularités ;</li>
+<li><strong>le barème</strong>, seulement pour imposer un barème particulier à ce lieu ;</li>
+<li><strong>les heures d&#39;ouverture</strong>, jour par jour. Le bouton <em>Lundi sur tous les jours</em> recopie les horaires du lundi.</li>
+</ul>
+<p>Les heures d&#39;ouverture servent à mesurer la couverture d&#39;écoute (partie 8). Un lieu qui a déjà des avis ne peut pas être supprimé : désactivez-le.</p>
+<h3 id="la-fiche-d-39-un-lieu">La fiche d&#39;un lieu</h3>
+<p>Cliquez sur le nom d&#39;un lieu, depuis n&#39;importe quelle page, pour ouvrir sa fiche.</p>
+<p><figure><img src="images/05-lieu.png" alt="Fiche d'un lieu" loading="lazy"><figcaption>Fiche d'un lieu</figcaption></figure></p>
+<p>Sur la période choisie (7, 30 ou 90 jours, ou des dates précises), elle présente :</p>
+<ul>
+<li>les chiffres clés : diffusions, œuvres, heures de musique, couverture et impayés ;</li>
+<li>les diffusions par jour et les <strong>titres les plus diffusés</strong> ;</li>
+<li>la fiche : mini-carte, adresse, exploitant, catégorie, surface, places et heures d&#39;ouverture ;</li>
+<li>les <strong>heures de pointe</strong>, selon le jour de la semaine et l&#39;heure ;</li>
+<li>la <strong>redevance</strong> : estimation de la période en cours et avis impayés ;</li>
+<li>les <strong>téléphones</strong> affectés au lieu et leur état ;</li>
+<li>la <strong>couverture d&#39;écoute</strong> jour par jour et les dernières diffusions.</li>
+</ul>
+<p>Les boutons du haut mènent au <strong>Journal</strong> filtré sur ce lieu, au <strong>Simulateur</strong> de redevance et à la modification de la fiche.</p>
+<h2 id="8-les-telephones-d-39-ecoute">8. Les téléphones d&#39;écoute</h2>
+<h3 id="suivre-les-telephones">Suivre les téléphones</h3>
+<p><em>Terrain › Appareils</em> liste tous les téléphones : lieu, état, batterie, température, réseau, nombre d&#39;envois en attente et dernier signal.</p>
+<p><figure><img src="images/06-appareils.png" alt="Appareils" loading="lazy"><figcaption>Appareils</figcaption></figure></p>
+<p>Chaque téléphone en écoute envoie un <strong>signal de vie</strong> chaque minute. Ses états possibles :</p>
+<table>
+<thead>
+<tr>
+<th>État</th>
+<th>Signification</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>En écoute</td>
+<td>Le téléphone écoute et envoie ses empreintes</td>
+</tr>
+<tr>
+<td>Inactif</td>
+<td>Aucun signal depuis le délai réglé (10 min par défaut) : batterie vide, appli arrêtée, téléphone éteint ou volé</td>
+</tr>
+<tr>
+<td>Écoute arrêtée</td>
+<td>L&#39;écoute a été arrêtée volontairement ; pas d&#39;alerte</td>
+</tr>
+<tr>
+<td>Jamais suivi</td>
+<td>Le téléphone n&#39;a encore envoyé aucun signal de vie</td>
+</tr>
+</tbody></table>
+<p>Le téléphone signale aussi ses propres problèmes : micro muet, silence prolongé, surchauffe ou batterie faible. Ces alertes apparaissent dans son journal de surveillance.</p>
+<p>Quand un téléphone devient inactif, un message s&#39;affiche aussitôt dans le backoffice et la cloche se met à jour. Le bouton <em>Historique de surveillance</em> d&#39;une ligne montre le journal de ce téléphone.</p>
+<h3 id="enroler-un-telephone">Enrôler un téléphone</h3>
+<p>L&#39;enrôlement donne au téléphone son propre accès, sans compte agent.</p>
+<ol>
+<li>Dans <em>Terrain › Appareils</em>, cliquez sur <strong>Enrôler un téléphone</strong>.</li>
+<li>Donnez un nom au téléphone (par exemple « Téléphone 12 — Akanda »), choisissez son <strong>lieu d&#39;installation</strong> et la durée de validité du code.</li>
+<li>Cliquez sur <strong>Créer le code</strong>. Un code de 8 caractères s&#39;affiche ; le bouton à côté permet de le copier.</li>
+<li>Sur le téléphone, touchez <strong>Enrôler ce téléphone</strong>, saisissez l&#39;adresse du serveur et le code, puis validez.</li>
+</ol>
+<p><figure><img src="images/21-code-enrolement.png" alt="Enrôler un téléphone" loading="lazy"><figcaption>Enrôler un téléphone</figcaption></figure></p>
+<p>Le code ne sert qu&#39;une fois. Les codes en cours apparaissent dans la carte <em>Codes d&#39;enrôlement</em>, où l&#39;on peut aussi les annuler.</p>
+<blockquote>
+<p><strong>Un téléphone enrôlé est attaché à son lieu.</strong> Il ne voit que ce lieu et ne peut pas en changer. Pour le déplacer, un administrateur modifie le <em>lieu affecté</em> du téléphone dans <em>Appareils</em> ; le téléphone suit le changement dans la minute, sans nouvel enrôlement.</p>
+</blockquote>
+<h3 id="revoquer-un-telephone">Révoquer un téléphone</h3>
+<p>En cas de perte ou de vol, cliquez sur le bouton <em>Révoquer le jeton du téléphone</em> (clé barrée) sur sa ligne, puis confirmez. Ses accès sont coupés immédiatement et ses envois sont refusés. Pour le remettre en service, enrôlez-le avec un nouveau code.</p>
+<h3 id="la-couverture-d-39-ecoute">La couverture d&#39;écoute</h3>
+<p><em>Terrain › Couverture</em> compare, jour par jour, les minutes réellement écoutées aux heures d&#39;ouverture de chaque lieu. Les lieux sont classés du moins bien couvert au mieux couvert : commencez par le haut de la liste.</p>
+<p><figure><img src="images/07-couverture.png" alt="Couverture d'écoute" loading="lazy"><figcaption>Couverture d'écoute</figcaption></figure></p>
+<p>Une couverture faible signale un téléphone souvent éteint, déplacé, mal placé ou coupé par l&#39;économiseur de batterie. Un lieu sans heures d&#39;ouverture affiche « horaires non renseignés ».</p>
+<h2 id="9-l-39-appli-android">9. L&#39;appli Android</h2>
+<h3 id="installer-l-39-appli">Installer l&#39;appli</h3>
+<p>Sur le téléphone, ouvrez <strong><a href="http://69.62.105.6:8080/aide/">http://69.62.105.6:8080/aide/</a></strong> et touchez <strong>Télécharger l&#39;APK</strong>. Ouvrez le fichier ; si Android le demande, autorisez le navigateur à installer des applications inconnues, puis touchez <strong>Installer</strong>. Pour une mise à jour, installez la nouvelle version par-dessus l&#39;ancienne. Sur un parc de téléphones, l&#39;appli est plutôt installée par la gestion de flotte (MDM). La même page donne accès à ce guide, et un lien y mène depuis la page de connexion du backoffice.</p>
+<h3 id="premier-demarrage">Premier démarrage</h3>
+<p>L&#39;écran de connexion propose deux onglets :</p>
+<ul>
+<li><strong>Code d&#39;enrôlement</strong>, pour un téléphone installé à demeure : vérifiez l&#39;adresse du serveur (<a href="http://69.62.105.6:8080">http://69.62.105.6:8080</a>, déjà remplie), saisissez le code créé dans le backoffice, puis touchez <strong>Enrôler ce téléphone</strong>. Le lieu est fixé par le code.</li>
+<li><strong>Compte agent</strong>, pour un contrôle ponctuel, un essai ou une démonstration : saisissez votre e-mail et votre mot de passe, puis choisissez le lieu dans la liste (la recherche porte sur le nom et la ville).</li>
+</ul>
+<p>Acceptez ensuite les autorisations demandées : micro, position et notifications.</p>
+<h3 id="ecouter">Écouter</h3>
+<p>Touchez <strong>Démarrer l&#39;écoute</strong>. L&#39;écoute continue écran éteint ; une notification permanente l&#39;indique et permet de l&#39;arrêter.</p>
+<p>L&#39;onglet <strong>Écoute</strong> affiche :</p>
+<ul>
+<li>le lieu ; « Affecté par l&#39;administrateur » sur un téléphone enrôlé, ou un bouton <strong>Changer</strong> pour un agent ;</li>
+<li>le dernier titre reconnu et le niveau sonore ;</li>
+<li>le <em>Compteur du téléphone — aujourd&#39;hui</em> ;</li>
+<li>les envois <em>En attente d&#39;envoi</em> ;</li>
+<li>la <strong>redevance du lieu</strong>, en lecture seule : estimation de la période en cours, dernier avis et total impayé.</li>
+</ul>
+<p>L&#39;onglet <strong>Historique</strong> montre chaque fenêtre d&#39;écoute analysée et son résultat.</p>
+<h3 id="sans-reseau">Sans réseau</h3>
+<p>Le téléphone continue d&#39;écouter. Ses empreintes sont gardées et envoyées automatiquement au retour du réseau, sans jamais être comptées deux fois. Grâce à un index allégé du catalogue, il reconnaît déjà les titres hors ligne (<em>Reconnu sur le téléphone (hors ligne)</em>). Ce comptage est provisoire : le serveur recompte tout au retour du réseau, et c&#39;est son résultat qui fait foi.</p>
+<h3 id="alertes-et-bonnes-pratiques">Alertes et bonnes pratiques</h3>
+<p>Le téléphone sonne et affiche une notification en cas de micro muet, de silence de plus de 15 minutes, de surchauffe, de batterie faible, ou si l&#39;écoute s&#39;est arrêtée sans action de l&#39;utilisateur.</p>
+<p>Pour une écoute de plusieurs heures :</p>
+<ul>
+<li>branchez le téléphone sur secteur ;</li>
+<li>placez-le à l&#39;abri de la chaleur et des liquides, à portée des enceintes ;</li>
+<li>dans <em>Paramètres › Applis › LAB REC › Batterie</em>, choisissez <strong>Sans restriction</strong>. Sinon, certains fabricants arrêtent l&#39;appli au bout de quelques heures. L&#39;appli affiche un avertissement <em>Optimisation de la batterie active</em> tant que ce n&#39;est pas fait.</li>
+</ul>
+<p>Le guide <a href="deploiement-terrain.md">deploiement-terrain.md</a> détaille le matériel, le mode kiosque et la gestion de flotte.</p>
+<h2 id="10-les-redevances">10. Les redevances</h2>
+<p>Le cycle complet est le suivant : un <strong>barème</strong> fixe le montant dû par chaque lieu ; un <strong>avis</strong> est émis par période ; les <strong>paiements</strong> sont enregistrés ; une <strong>répartition</strong> partage l&#39;argent encaissé entre les ayants droit.</p>
+<h3 id="les-baremes">Les barèmes</h3>
+<p><em>Redevances › Barèmes</em> (administrateur). Chaque barème couvre un ou plusieurs types d&#39;établissement et a une périodicité : mensuelle, trimestrielle ou annuelle.</p>
+<p><figure><img src="images/12-baremes.png" alt="Barèmes" loading="lazy"><figcaption>Barèmes</figcaption></figure></p>
+<p>Il existe quatre modes de calcul :</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Calcul</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Forfait</td>
+<td>Un montant fixe par période</td>
+</tr>
+<tr>
+<td>Selon des critères</td>
+<td>Des tranches selon la catégorie, la surface, les places, la zone…, avec des coefficients</td>
+</tr>
+<tr>
+<td>À la diffusion</td>
+<td>Diffusions comptées × montant par diffusion</td>
+</tr>
+<tr>
+<td>Mixte</td>
+<td>Un forfait minimum qui inclut un nombre de diffusions, puis un montant par diffusion au-delà</td>
+</tr>
+</tbody></table>
+<p>Des <strong>majorations et réductions</strong> s&#39;ajoutent (par exemple +25 % pour la musique live, −30 % pour un établissement saisonnier). Les taux s&#39;additionnent.</p>
+<p><strong>Une version de barème n&#39;est jamais modifiée.</strong> Pour changer les tarifs, cliquez sur <strong>Nouvelle version</strong> : elle commence le premier jour d&#39;une période et clôt la précédente. Les avis déjà émis ne changent pas.</p>
+<h3 id="le-simulateur">Le simulateur</h3>
+<p><em>Redevances › Simulateur</em> calcule ce que doit un lieu pour une période, avec le détail ligne par ligne. Vous pouvez modifier les hypothèses (surface, places, catégorie, diffusions, barème) pour préparer une discussion avec un exploitant ; <strong>Revenir aux caractéristiques du lieu</strong> annule ces changements. Le simulateur n&#39;enregistre rien.</p>
+<p><figure><img src="images/13-simulateur.png" alt="Simulateur" loading="lazy"><figcaption>Simulateur</figcaption></figure></p>
+<h3 id="avis-et-paiements">Avis et paiements</h3>
+<p><em>Redevances › Avis &amp; paiements</em>.</p>
+<p><figure><img src="images/10-avis.png" alt="Avis et paiements" loading="lazy"><figcaption>Avis et paiements</figcaption></figure></p>
+<p>Un avis passe par les statuts suivants : <em>À émettre</em> → <em>Émis</em> → <em>Payé partiellement</em> → <em>Payé</em>. Il passe <em>En retard</em> après l&#39;échéance, ou <em>Annulé</em> sur décision motivée d&#39;un administrateur.</p>
+<ol>
+<li><strong>Générer</strong> (administrateur) : choisissez le mois clos et cliquez sur <strong>Aperçu</strong>, puis sur <strong>Générer</strong>. Les avis du mois sont aussi générés automatiquement le 1er de chaque mois. Un avis à émettre peut être recalculé.</li>
+<li><strong>Émettre</strong> (administrateur) : l&#39;avis reçoit un numéro définitif <code>LR-AAAA-NNNNN</code> et une échéance, 30 jours plus tard par défaut. Il n&#39;est plus recalculé.</li>
+<li><strong>PDF</strong> : imprimez ou envoyez l&#39;avis à l&#39;exploitant.</li>
+<li><strong>Enregistrer un paiement</strong> (agent ou administrateur) : montant, date, moyen de paiement (espèces, mobile money ou virement), référence et commentaire. Un paiement ne peut pas dépasser le reste dû.</li>
+</ol>
+<p>Après l&#39;échéance, une <strong>pénalité</strong> de 2 % par mois entamé s&#39;ajoute sur le reste dû, dans la limite de 20 % du montant de l&#39;avis (valeurs par défaut). Elle est recalculée chaque nuit.</p>
+<p>Pour annuler un avis, l&#39;administrateur doit donner un motif et annuler d&#39;abord ses paiements. Le numéro reste attribué. Un paiement déjà réparti ne peut plus être annulé.</p>
+<h3 id="la-repartition-aux-ayants-droit">La répartition aux ayants droit</h3>
+<p><em>Redevances › Répartitions</em> (administrateur).</p>
+<p><figure><img src="images/11-repartitions.png" alt="Répartitions" loading="lazy"><figcaption>Répartitions</figcaption></figure></p>
+<ol>
+<li>Cliquez sur <strong>Nouvelle répartition</strong>, choisissez les dates d&#39;encaissement (<em>Encaissés du … au …</em>), puis cliquez sur <strong>Calculer</strong>.</li>
+<li>Vérifiez le brouillon : total encaissé, frais de gestion (15 % par défaut), montant net, détail <em>Par ayant droit</em> et <em>Détail ligne par ligne</em>.</li>
+<li><strong>Recalculer</strong> si des clés ou des paiements ont changé ; <strong>Valider</strong> quand tout est juste. Une répartition validée est définitive.</li>
+<li><strong>Reversements CSV</strong> télécharge la liste des montants à verser à chaque ayant droit.</li>
+</ol>
+<p>Le net est partagé entre les avis selon ce que chacun a encaissé. La part d&#39;un avis est ensuite partagée entre les œuvres <strong>selon leurs diffusions dans ce lieu</strong> pendant la période de l&#39;avis, puis entre les ayants droit selon les clés.</p>
+<ul>
+<li>Si le lieu n&#39;a aucune diffusion, on utilise les diffusions de tous les lieux (« pot commun »).</li>
+<li>Si les clés d&#39;une œuvre sont incomplètes, sa part va au <strong>compte d&#39;attente</strong>. Elle sera reversée à la répartition suivante, une fois les clés complétées.</li>
+</ul>
+<h3 id="la-synthese">La synthèse</h3>
+<p><em>Redevances › Synthèse</em> présente le montant dû, l&#39;encaissé, le reste à payer et les retards, avec le taux de recouvrement par mois, par zone et par type d&#39;établissement, ainsi que les sommes à reverser par ayant droit. <strong>Avis (CSV)</strong> et <strong>Synthèse (PDF)</strong> l&#39;exportent.</p>
+<p><figure><img src="images/09-redevances.png" alt="Synthèse des redevances" loading="lazy"><figcaption>Synthèse des redevances</figcaption></figure></p>
+<h2 id="11-administration">11. Administration</h2>
+<h3 id="utilisateurs">Utilisateurs</h3>
+<p><em>Administration › Utilisateurs</em> : cliquez sur <strong>Nouvel utilisateur</strong>, saisissez son nom et son e-mail, choisissez son rôle (<em>Agent</em> ou <em>Administrateur</em>) et définissez un mot de passe initial. Demandez-lui de le changer à sa première connexion, depuis le menu de son nom.</p>
+<h3 id="referentiels">Référentiels</h3>
+<p><em>Administration › Référentiels</em> gère trois listes : <strong>catégories de lieu</strong>, <strong>genres musicaux</strong> et <strong>langues</strong>.</p>
+<p><figure><img src="images/16-referentiels.png" alt="Référentiels" loading="lazy"><figcaption>Référentiels</figcaption></figure></p>
+<ul>
+<li><strong>Nouvelle valeur</strong> : saisissez un code court (définitif), un libellé, une description facultative et un ordre d&#39;affichage.</li>
+<li>Le libellé, la description et l&#39;ordre peuvent être modifiés à tout moment ; <strong>le code, jamais</strong>.</li>
+<li>Une valeur encore utilisée ne peut pas être supprimée. <strong>Désactivez-la</strong> : elle n&#39;est plus proposée dans les formulaires mais reste affichée sur les fiches qui l&#39;utilisent.</li>
+</ul>
+<h3 id="reglages">Réglages</h3>
+<p><em>Administration › Réglages</em> ajuste le système sans le redémarrer. <strong>Valeurs par défaut</strong> rétablit les valeurs d&#39;origine.</p>
+<table>
+<thead>
+<tr>
+<th>Réglage</th>
+<th>Défaut</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Score minimal</td>
+<td>15</td>
+<td>Exigence pour reconnaître un titre ; plus haut = moins d&#39;erreurs, mais plus d&#39;oublis</td>
+</tr>
+<tr>
+<td>Marge sur le 2ᵉ candidat</td>
+<td>2,0</td>
+<td>Le titre reconnu doit nettement dépasser le suivant</td>
+</tr>
+<tr>
+<td>Écart maximal</td>
+<td>45 s</td>
+<td>Au-delà de ce silence, une nouvelle diffusion commence</td>
+</tr>
+<tr>
+<td>Tolérance de durée</td>
+<td>30 s</td>
+<td>Sert à détecter qu&#39;un titre a été rejoué</td>
+</tr>
+<tr>
+<td>Détections minimales</td>
+<td>2</td>
+<td>En dessous, une diffusion n&#39;est pas comptée</td>
+</tr>
+<tr>
+<td>Délai de paiement</td>
+<td>30 j</td>
+<td>Échéance d&#39;un avis après son émission</td>
+</tr>
+<tr>
+<td>Pénalité mensuelle</td>
+<td>2 %</td>
+<td>Par mois de retard entamé</td>
+</tr>
+<tr>
+<td>Plafond des pénalités</td>
+<td>20 %</td>
+<td>Du montant de l&#39;avis</td>
+</tr>
+<tr>
+<td>Frais de gestion</td>
+<td>15 %</td>
+<td>Retenus avant répartition</td>
+</tr>
+<tr>
+<td>Délai d&#39;inactivité</td>
+<td>10 min</td>
+<td>Délai après lequel un téléphone silencieux est signalé inactif</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>Modifiez les réglages de reconnaissance avec prudence, de préférence après une campagne de mesures dans de vrais lieux.</p>
+</blockquote>
+<h3 id="journal-d-39-audit">Journal d&#39;audit</h3>
+<p><em>Administration › Journal d&#39;audit</em> trace qui a créé, modifié ou supprimé quoi, et quand, avec l&#39;ancienne et la nouvelle valeur. Il couvre les barèmes et leurs versions, les lieux, les œuvres, les ayants droit, les clés, les avis, les paiements, les répartitions, les réglages, les utilisateurs et les téléphones. Les mots de passe n&#39;y figurent jamais.</p>
+<h2 id="12-questions-frequentes">12. Questions fréquentes</h2>
+<p><strong>Un titre joué dans un lieu n&#39;apparaît pas.</strong>
+Vérifiez que l&#39;œuvre est au catalogue avec le statut <em>Indexée</em>, que le téléphone du lieu est <em>En écoute</em> et qu&#39;il est affecté au bon lieu. Une version live ou un remix très différent de l&#39;enregistrement du catalogue peut ne pas être reconnu.</p>
+<p><strong>Un téléphone est signalé inactif.</strong>
+Appelez l&#39;exploitant : le téléphone est-il branché, allumé, l&#39;appli ouverte ? Consultez son journal de surveillance dans <em>Appareils</em>. Si le téléphone a disparu, révoquez-le.</p>
+<p><strong>La couverture d&#39;un lieu est faible.</strong>
+Vérifiez les heures d&#39;ouverture saisies et le réglage de batterie <em>Sans restriction</em> sur le téléphone. Vérifiez aussi qu&#39;il n&#39;a pas été débranché la nuit.</p>
+<p><strong>Le téléphone enrôlé ne propose pas de changer de lieu.</strong>
+C&#39;est voulu. Un administrateur change le lieu affecté dans <em>Appareils</em>.</p>
+<p><strong>Un exploitant conteste son avis.</strong>
+Ouvrez la fiche du lieu : diffusions par jour, titres et heures de pointe. Le journal des diffusions filtré sur ce lieu et l&#39;export CSV donnent le détail. Le simulateur montre le calcul ligne par ligne.</p>
+<p><strong>Une œuvre reste au compte d&#39;attente.</strong>
+Complétez ses clés de répartition à 100 %. Les sommes en attente seront reversées à la prochaine répartition.</p>
+<p><strong>Je ne peux pas supprimer une catégorie, un lieu ou un avis.</strong>
+Ils sont déjà utilisés. Désactivez la catégorie ou le lieu ; annulez l&#39;avis avec un motif.</p>
+<h2 id="13-glossaire">13. Glossaire</h2>
+<table>
+<thead>
+<tr>
+<th>Terme</th>
+<th>Définition</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Avis de redevance</td>
+<td>Document qui indique ce qu&#39;un lieu doit pour une période, avec un numéro et une échéance</td>
+</tr>
+<tr>
+<td>Ayant droit</td>
+<td>Personne ou société qui touche une part des droits d&#39;une œuvre (auteur, compositeur, interprète, éditeur, producteur)</td>
+</tr>
+<tr>
+<td>Barème</td>
+<td>Règle de calcul de la redevance d&#39;un type d&#39;établissement ; versionné</td>
+</tr>
+<tr>
+<td>Clé de répartition</td>
+<td>Part de chaque ayant droit dans une œuvre ; le total fait 100 %</td>
+</tr>
+<tr>
+<td>Compte d&#39;attente</td>
+<td>Sommes qui ne peuvent pas encore être versées, faute de clés complètes</td>
+</tr>
+<tr>
+<td>Couverture d&#39;écoute</td>
+<td>Part des heures d&#39;ouverture d&#39;un lieu réellement écoutée par un téléphone</td>
+</tr>
+<tr>
+<td>Détection</td>
+<td>Reconnaissance d&#39;un titre dans une fenêtre d&#39;écoute de 12 secondes</td>
+</tr>
+<tr>
+<td>Diffusion</td>
+<td>Passage complet d&#39;un titre dans un lieu, formé de plusieurs détections successives</td>
+</tr>
+<tr>
+<td>Empreinte acoustique</td>
+<td>Résumé mathématique du son, calculé sur le téléphone ; il ne permet pas de réentendre la musique ni les conversations</td>
+</tr>
+<tr>
+<td>Enrôlement</td>
+<td>Mise en service d&#39;un téléphone avec un code à usage unique, qui l&#39;attache à un lieu</td>
+</tr>
+<tr>
+<td>ISRC</td>
+<td>Code international qui identifie un enregistrement ; « GA » désigne le Gabon</td>
+</tr>
+<tr>
+<td>Répartition</td>
+<td>Partage de l&#39;argent encaissé entre les ayants droit, après frais de gestion</td>
+</tr>
+<tr>
+<td>Révocation</td>
+<td>Coupure immédiate des accès d&#39;un téléphone</td>
+</tr>
+</tbody></table>
+
+</main>
+</body>
+</html>
