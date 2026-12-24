@@ -14,6 +14,7 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use App\Doctrine\RechercheFilter;
 use App\Repository\OeuvreRepository;
 use App\Validator\CodeReferentiel;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -45,6 +46,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 )]
 #[ApiFilter(SearchFilter::class, properties: ['titre' => 'ipartial', 'artiste' => 'ipartial', 'isrc' => 'exact', 'statutIndexation' => 'exact', 'origine' => 'exact', 'genre' => 'exact', 'langue' => 'exact'])]
 #[ApiFilter(OrderFilter::class, properties: ['titre', 'artiste', 'createdAt', 'statutIndexation'])]
+#[ApiFilter(RechercheFilter::class, properties: ['titre', 'artiste', 'isrc'])]
 class Oeuvre
 {
     public const STATUT_SANS_AUDIO = 'sans_audio';

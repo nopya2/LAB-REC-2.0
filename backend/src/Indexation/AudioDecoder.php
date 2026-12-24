@@ -9,7 +9,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Process\Process;
 
 /**
- * Décode n'importe quel fichier audio (MP3, WAV, M4A, OGG, FLAC…) avec ffmpeg
+ * Décode n'importe quel fichier audio (MP3, WAV, M4A, OGG, FLAC…) avec ffmpeg ; les vidéos sont
+ * converties en M4A au dépôt (ConvertisseurVideo)
  * en PCM mono 11 025 Hz, le format attendu par le Fingerprinter.
  */
 final class AudioDecoder

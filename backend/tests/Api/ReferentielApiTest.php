@@ -91,6 +91,48 @@ final class ReferentielApiTest extends WebTestCase
         self::assertSame(401, $this->appel('GET', '/api/referentiels', null)[0]);
     }
 
+    public function testVillesEtQuartiers(): void
+    {
+        $admin = $this->jeton('admin@labrec.local', 'admin1234');
+        $agent = $this->jeton('agent@labrec.local', 'agent1234');
+
+        // Liste de départ : principales villes du Gabon.
+        $villes = array_column($this->appel('GET', '/api/referentiels?type=ville', $agent)[1], 'libelle', 'code');
+        self::assertSame('Libreville', $villes['LBV']);
+        self::assertSame('Port-Gentil', $villes['POG']);
+
+        // La ville d'un lieu doit figurer dans la liste ; le quartier reste libre.
+        $creer = function (array $l) use ($agent): array {
+            [$code, $r] = $this->appel('POST', '/api/lieux', $agent, $l + ['type' => 'bar']);
+            self::assertSame(201, $code, json_encode($r));
+
+            return $r;
+        };
+        $komo = $creer(['nom' => 'Bar Q1', 'ville' => 'Libreville', 'quartier' => 'Louis', 'adresse' => "Boulevard de l'Indépendance\nface à la pharmacie"]);
+        self::assertStringContainsString("\n", $komo['adresse'], 'Adresse sur plusieurs lignes');
+        $creer(['nom' => 'Bar Q2', 'ville' => 'Libreville', 'quartier' => 'Louis']);
+        $creer(['nom' => 'Bar Q3', 'ville' => 'Libreville', 'quartier' => 'Glass']);
+        $creer(['nom' => 'Bar Q4', 'ville' => 'Port-Gentil', 'quartier' => 'Grand Village']);
+        [$code, $err] = $this->appel('POST', '/api/lieux', $agent, ['nom' => 'Bar X', 'type' => 'bar', 'ville' => 'Atlantis']);
+        self::assertSame(422, $code);
+        self::assertStringContainsString('liste des villes', json_encode($err, JSON_UNESCAPED_UNICODE));
+        self::assertSame(422, $this->appel('POST', '/api/lieux', $agent, ['nom' => 'Bar X', 'type' => 'bar', 'adresse' => str_repeat('a', 256)])[0]);
+
+        // Suggestions de quartiers : déjà saisis, les plus fréquents d'abord, filtrables par ville.
+        [$code, $q] = $this->appel('GET', '/api/quartiers?ville=Libreville', $agent);
+        self::assertSame(200, $code);
+        self::assertSame([['quartier' => 'Louis', 'nbLieux' => 2], ['quartier' => 'Glass', 'nbLieux' => 1]], $q);
+        self::assertContains('Grand Village', array_column($this->appel('GET', '/api/quartiers', $agent)[1], 'quartier'));
+        self::assertSame(401, $this->appel('GET', '/api/quartiers', null)[0]);
+
+        // Une ville utilisée ne se supprime pas ; la renommer renomme celle de ses lieux.
+        $pog = array_values(array_filter($this->appel('GET', '/api/referentiels?type=ville', $agent)[1], static fn ($r) => $r['code'] === 'POG'))[0];
+        self::assertSame(409, $this->appel('DELETE', '/api/referentiels/'.$pog['id'], $admin)[0]);
+        self::assertSame(200, $this->appel('PATCH', '/api/referentiels/'.$pog['id'], $admin, ['libelle' => 'Port-Gentil (Ogooué-Maritime)'])[0]);
+        self::assertSame([['quartier' => 'Grand Village', 'nbLieux' => 1]], $this->appel('GET', '/api/quartiers?ville='.rawurlencode('Port-Gentil (Ogooué-Maritime)'), $agent)[1]);
+        self::assertSame(200, $this->appel('PATCH', '/api/referentiels/'.$pog['id'], $admin, ['libelle' => 'Port-Gentil'])[0]);
+    }
+
     public function testCategorisationDesOeuvres(): void
     {
         $admin = $this->jeton('admin@labrec.local', 'admin1234');
@@ -149,6 +191,30 @@ final class ReferentielApiTest extends WebTestCase
         // Un genre utilisé par une œuvre ne se supprime pas.
         $rumba = array_values(array_filter($this->appel('GET', '/api/referentiels?type=genre_musical', $agent)[1], static fn ($r) => $r['code'] === 'rumba'))[0];
         self::assertSame(409, $this->appel('DELETE', '/api/referentiels/'.$rumba['id'], $admin)[0]);
+    }
+
+    public function testRechercheServeur(): void
+    {
+        $agent = $this->jeton('agent@labrec.local', 'agent1234');
+        $codes = fn (string $uri): array => array_column($this->appel('GET', $uri, $agent)[1], 'code');
+
+        // Sans accents ni majuscules, sur le libellé ou le code ; chaque mot doit être trouvé.
+        self::assertContains('myene', $codes('/api/referentiels?type=langue&q=MYENE'));
+        self::assertSame(['rumba'], $codes('/api/referentiels?type=genre_musical&q=rumba%20sou'));
+        self::assertSame([], $codes('/api/referentiels?type=genre_musical&q=rumba%20jazz'));
+        self::assertContains('POG', $codes('/api/referentiels?type=ville&q=pog'));
+        self::assertContains('LAMBARENE', $codes('/api/referentiels?type=ville&q=lambarene'));
+        // « % » et « _ » sont cherchés tels quels, pas comme jokers SQL.
+        self::assertSame([], $codes('/api/referentiels?type=langue&q=%25'));
+        self::assertSame([], $codes('/api/referentiels?type=langue&q=_'));
+
+        // Même filtre sur les lieux, les œuvres et les ayants droit.
+        $this->appel('POST', '/api/lieux', $agent, ['nom' => 'Chez Éloïse', 'type' => 'bar', 'ville' => 'Libreville', 'quartier' => 'Nzeng-Ayong']);
+        $noms = fn (string $uri): array => array_column($this->appel('GET', $uri, $agent)[1], 'nom');
+        self::assertSame(['Chez Éloïse'], $noms('/api/lieux?q=eloise'));
+        self::assertSame(['Chez Éloïse'], $noms('/api/lieux?q=chez%20nzeng'));
+        self::assertSame(200, $this->appel('GET', '/api/oeuvres?q=x', $agent)[0]);
+        self::assertSame(200, $this->appel('GET', '/api/ayants_droit?q=x', $agent)[0]);
     }
 
     private function jeton(string $email, string $mdp): string

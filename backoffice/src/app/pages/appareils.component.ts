@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -11,12 +11,13 @@ import { DECALAGE_FUSEAU } from '../core/fuseau';
 import { TempsReelService } from '../core/temps-reel.service';
 import { DONNEES_DIALOGUE, Dialogue, DialogueRef, EnteteDialogueComponent } from '../ui/dialogue';
 import { Toasts } from '../ui/toasts';
-import { ChoixRechercheComponent, optionsLieux } from '../ui/choix-recherche.component';
+import { ChoixRechercheComponent, Option, optionsDe, optionsLieux, sourceLieux } from '../ui/choix-recherche.component';
+import { ErreurFormulaireComponent } from '../ui/erreur-formulaire.component';
 
 @Component({
   selector: 'lr-appareil-dialog',
   standalone: true,
-  imports: [FormsModule, EnteteDialogueComponent, ChoixRechercheComponent],
+  imports: [ErreurFormulaireComponent, FormsModule, EnteteDialogueComponent, ChoixRechercheComponent],
   template: `
     <lr-entete-dialogue [titre]="'Appareil ' + (data.appareil.nom ?? data.appareil.modele ?? data.appareil.identifiant.slice(0, 8))" />
     <div class="modal-body">
@@ -26,15 +27,15 @@ import { ChoixRechercheComponent, optionsLieux } from '../ui/choix-recherche.com
       </div>
       <div class="mb-3">
         <label class="form-label" for="a-lieu">Lieu affecté</label>
-        <lr-choix-recherche inputId="a-lieu" [options]="optionsLieux" tous="Aucun" placeholder="Nom, type ou ville…" [(ngModel)]="lieuId" />
+        <lr-choix-recherche inputId="a-lieu" [options]="optionsLieux" [source]="sourceLieux" tous="Aucun" placeholder="Nom, type ou ville…" [(ngModel)]="lieuId" />
         <div class="form-hint">Un téléphone enrôlé reste attaché à ce lieu et l'apprend dans la minute ; un téléphone connecté par un agent suit le lieu choisi dans l'appli.</div>
       </div>
       <label class="form-check form-switch">
         <input class="form-check-input" type="checkbox" [(ngModel)]="actif" />
         <span class="form-check-label">Autorisé — désactivé, ses envois sont refusés</span>
       </label>
-      @if (erreur()) { <div class="alert alert-danger mt-3 mb-0">{{ erreur() }}</div> }
     </div>
+    <lr-erreur-formulaire [message]="erreur()" (fermer)="erreur.set(null)" />
     <div class="modal-footer">
       <button type="button" class="btn me-auto" (click)="ref.fermer()">Annuler</button>
       <button type="button" class="btn btn-primary" (click)="enregistrer()">Enregistrer</button>
@@ -44,6 +45,7 @@ import { ChoixRechercheComponent, optionsLieux } from '../ui/choix-recherche.com
 export class AppareilDialogComponent {
   readonly data = inject(DONNEES_DIALOGUE) as { appareil: Appareil; lieux: Lieu[] };
   readonly optionsLieux = optionsLieux(this.data.lieux);
+  readonly sourceLieux = sourceLieux(inject(ApiService));
   readonly ref = inject(DialogueRef<boolean>);
   private readonly api = inject(ApiService);
   readonly erreur = signal<string | null>(null);
@@ -64,7 +66,7 @@ export class AppareilDialogComponent {
 @Component({
   selector: 'lr-enrolement-dialog',
   standalone: true,
-  imports: [FormsModule, DatePipe, EnteteDialogueComponent, ChoixRechercheComponent],
+  imports: [ErreurFormulaireComponent, FormsModule, DatePipe, EnteteDialogueComponent, ChoixRechercheComponent],
   template: `
     <lr-entete-dialogue titre="Enrôler un téléphone" />
     <div class="modal-body">
@@ -90,20 +92,15 @@ export class AppareilDialogComponent {
         </div>
         <div class="mb-3">
           <label class="form-label" for="e-lieu">Lieu d'installation</label>
-          <lr-choix-recherche inputId="e-lieu" [options]="optionsLieux" tous="Choisi sur le téléphone" placeholder="Nom, type ou ville…" [(ngModel)]="lieuId" />
+          <lr-choix-recherche inputId="e-lieu" [options]="optionsLieux" [source]="sourceLieux" tous="Choisi sur le téléphone" placeholder="Nom, type ou ville…" [(ngModel)]="lieuId" />
         </div>
         <div>
           <label class="form-label" for="e-duree">Validité du code</label>
-          <select id="e-duree" class="form-select" [(ngModel)]="duree">
-            <option [ngValue]="1">1 heure</option>
-            <option [ngValue]="24">24 heures</option>
-            <option [ngValue]="168">7 jours</option>
-            <option [ngValue]="720">30 jours</option>
-          </select>
+          <lr-choix-recherche inputId="e-duree" [options]="optionsDurees" [vide]="false" [(ngModel)]="duree" />
         </div>
-        @if (erreur()) { <div class="alert alert-danger mt-3 mb-0">{{ erreur() }}</div> }
       }
     </div>
+    <lr-erreur-formulaire [message]="erreur()" (fermer)="erreur.set(null)" />
     <div class="modal-footer">
       @if (cree()) {
         <button type="button" class="btn btn-primary ms-auto" (click)="ref.fermer(true)">Terminé</button>
@@ -118,6 +115,7 @@ export class AppareilDialogComponent {
 export class EnrolementDialogComponent {
   readonly data = inject(DONNEES_DIALOGUE) as { lieux: Lieu[] };
   readonly optionsLieux = optionsLieux(this.data.lieux);
+  readonly sourceLieux = sourceLieux(inject(ApiService));
   readonly ref = inject(DialogueRef<boolean>);
   private readonly api = inject(ApiService);
   readonly fuseau = DECALAGE_FUSEAU;
@@ -128,6 +126,7 @@ export class EnrolementDialogComponent {
   nom = '';
   lieuId: number | null = null;
   duree = 24;
+  readonly optionsDurees = optionsDe([[1, '1 heure'], [24, '24 heures'], [168, '7 jours'], [720, '30 jours']]);
 
   async creer(): Promise<void> {
     this.enCours.set(true);
@@ -148,7 +147,7 @@ export class EnrolementDialogComponent {
 @Component({
   selector: 'lr-appareils',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, RouterLink, ChoixRechercheComponent],
   template: `
     <div class="page-header d-print-none">
       <div class="container-xl">
@@ -320,10 +319,7 @@ export class EnrolementDialogComponent {
           <div class="card-header">
             <h3 class="card-title"><i class="ti ti-heartbeat me-2"></i>Journal de surveillance</h3>
             <div class="card-actions">
-              <select class="form-select form-select-sm" aria-label="Filtrer par appareil" [ngModel]="filtreAppareil()" (ngModelChange)="filtreAppareil.set($event); chargerJournal()">
-                <option [ngValue]="null">Tous les appareils</option>
-                @for (a of appareils(); track a.id) { <option [ngValue]="a.id">{{ a.nom ?? a.modele ?? a.identifiant.slice(0, 8) }}</option> }
-              </select>
+              <lr-choix-recherche taille="sm" ariaLabel="Filtrer par appareil" [options]="optionsAppareils()" tous="Tous les appareils" placeholder="Nom ou modèle…" [ngModel]="filtreAppareil()" (ngModelChange)="filtreAppareil.set($event); chargerJournal()" />
             </div>
           </div>
           <div class="list-group list-group-flush">
@@ -359,6 +355,7 @@ export class AppareilsComponent implements OnInit, OnDestroy {
   readonly journal = signal<EvenementAppareil[]>([]);
   readonly codes = signal<Enrolement[]>([]);
   readonly filtreAppareil = signal<number | null>(null);
+  readonly optionsAppareils = computed<Option[]>(() => this.appareils().map((a) => ({ id: a.id, libelle: a.nom ?? a.modele ?? a.identifiant.slice(0, 8), detail: a.nom ? a.modele : null })));
   readonly chargement = signal(false);
   readonly delai = signal(10);
   /** Horloge de la page : fait avancer les « il y a … » sans recharger. */

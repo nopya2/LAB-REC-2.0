@@ -7,6 +7,7 @@ import { RouterLink } from '@angular/router';
 import { ORIGINES, Oeuvre, Origine, ROLES_AYANT_DROIT } from '../core/models';
 import { Referentiels } from '../core/referentiels.service';
 import { STATUTS_INDEXATION } from '../core/format';
+import { ChoixRechercheComponent, Option, optionsDe } from '../ui/choix-recherche.component';
 import { Dialogue } from '../ui/dialogue';
 import { Page, PaginationComponent } from '../ui/pagination.component';
 import { Toasts } from '../ui/toasts';
@@ -17,7 +18,7 @@ const STATUTS = STATUTS_INDEXATION;
 @Component({
   selector: 'lr-catalogue',
   standalone: true,
-  imports: [DecimalPipe, FormsModule, PaginationComponent, RouterLink],
+  imports: [DecimalPipe, FormsModule, PaginationComponent, RouterLink, ChoixRechercheComponent],
   template: `
     <div class="page-header d-print-none">
       <div class="container-xl">
@@ -43,29 +44,17 @@ const STATUTS = STATUTS_INDEXATION;
               <div class="col-md-3">
                 <div class="input-icon">
                   <span class="input-icon-addon"><i class="ti ti-search icon"></i></span>
-                  <input class="form-control" placeholder="Titre…" [(ngModel)]="titre" (input)="rechercher()" aria-label="Rechercher un titre" />
+                  <input type="search" class="form-control" placeholder="Titre, artiste ou ISRC…" [(ngModel)]="recherche" (input)="rechercher()" aria-label="Rechercher une œuvre (titre, artiste ou ISRC)" />
                 </div>
               </div>
+              <div class="col-6 col-md-3">
+                <lr-choix-recherche ariaLabel="Origine" [options]="optionsOrigines" tous="Toutes origines" [(ngModel)]="origine" (ngModelChange)="page = 0; charger()" />
+              </div>
+              <div class="col-6 col-md-3">
+                <lr-choix-recherche ariaLabel="Genre" [options]="genres()" [source]="sourceGenres" tous="Tous les genres" placeholder="Rechercher un genre…" [(ngModel)]="genre" (ngModelChange)="page = 0; charger()" />
+              </div>
               <div class="col-md-3">
-                <input class="form-control" placeholder="Artiste…" [(ngModel)]="artiste" (input)="rechercher()" aria-label="Rechercher un artiste" />
-              </div>
-              <div class="col-6 col-md-2">
-                <select class="form-select" [(ngModel)]="origine" (ngModelChange)="page = 0; charger()" aria-label="Origine">
-                  <option [ngValue]="null">Toutes origines</option>
-                  @for (o of origines; track o[0]) { <option [ngValue]="o[0]">{{ o[1] }}</option> }
-                </select>
-              </div>
-              <div class="col-6 col-md-2">
-                <select class="form-select" [(ngModel)]="genre" (ngModelChange)="page = 0; charger()" aria-label="Genre">
-                  <option [ngValue]="null">Tous les genres</option>
-                  @for (g of referentiels.options('genre_musical'); track g.code) { <option [ngValue]="g.code">{{ g.libelle }}</option> }
-                </select>
-              </div>
-              <div class="col-md-2">
-                <select class="form-select" [(ngModel)]="statut" (ngModelChange)="page = 0; charger()" aria-label="Statut d'indexation">
-                  <option [ngValue]="null">Toutes les indexations</option>
-                  @for (s of statuts; track s[0]) { <option [ngValue]="s[0]">{{ s[1].libelle }}</option> }
-                </select>
+                <lr-choix-recherche ariaLabel="Statut d'indexation" [options]="optionsStatuts" tous="Toutes les indexations" [(ngModel)]="statut" (ngModelChange)="page = 0; charger()" />
               </div>
             </div>
           </div>
@@ -136,17 +125,19 @@ export class CatalogueComponent implements OnInit, OnDestroy {
   private readonly toasts = inject(Toasts);
   readonly auth = inject(AuthService);
 
-  readonly statuts = Object.entries(STATUTS);
   readonly oeuvres = signal<Oeuvre[]>([]);
   readonly total = signal(0);
   readonly chargement = signal(false);
-  titre = '';
-  artiste = '';
+  /** Recherche serveur (?q=) : titre, artiste ou ISRC, sans accents ni majuscules. */
+  recherche = '';
   statut: string | null = null;
   origine: Origine | null = null;
   genre: string | null = null;
-  readonly origines = Object.entries(ORIGINES) as [Origine, string][];
   readonly referentiels = inject(Referentiels);
+  readonly optionsOrigines = optionsDe(ORIGINES);
+  readonly optionsStatuts: Option[] = Object.entries(STATUTS).map(([id, s]) => ({ id, libelle: s.libelle }));
+  readonly genres = this.referentiels.choix('genre_musical');
+  readonly sourceGenres = this.referentiels.source('genre_musical', false);
   page = 0;
   taille = 20;
   private minuteur?: ReturnType<typeof setTimeout>;
@@ -204,7 +195,7 @@ export class CatalogueComponent implements OnInit, OnDestroy {
     }
     try {
       const p = await this.api.liste<Oeuvre>('oeuvres', {
-        page: this.page + 1, itemsPerPage: this.taille, titre: this.titre, artiste: this.artiste, statutIndexation: this.statut, origine: this.origine, genre: this.genre,
+        page: this.page + 1, itemsPerPage: this.taille, q: this.recherche.trim(), statutIndexation: this.statut, origine: this.origine, genre: this.genre,
       });
       this.oeuvres.set(p.items);
       this.total.set(p.total);

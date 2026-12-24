@@ -6,11 +6,12 @@ import { messageErreur } from '../core/auth.interceptor';
 import { Utilisateur } from '../core/models';
 import { DONNEES_DIALOGUE, Dialogue, DialogueRef, EnteteDialogueComponent } from '../ui/dialogue';
 import { Toasts } from '../ui/toasts';
+import { ErreurFormulaireComponent } from '../ui/erreur-formulaire.component';
 
 @Component({
   selector: 'lr-utilisateur-dialog',
   standalone: true,
-  imports: [FormsModule, EnteteDialogueComponent],
+  imports: [ErreurFormulaireComponent, FormsModule, EnteteDialogueComponent],
   template: `
     <lr-entete-dialogue [titre]="data ? 'Modifier l\\'utilisateur' : 'Nouvel utilisateur'" />
     <div class="modal-body">
@@ -44,8 +45,8 @@ import { Toasts } from '../ui/toasts';
         <input id="u-mdp" type="password" class="form-control" [(ngModel)]="motDePasse" autocomplete="new-password" />
         <div class="form-hint">8 caractères minimum.</div>
       </div>
-      @if (erreur()) { <div class="alert alert-danger mt-3 mb-0">{{ erreur() }}</div> }
     </div>
+    <lr-erreur-formulaire [message]="erreur()" (fermer)="erreur.set(null)" />
     <div class="modal-footer">
       <button type="button" class="btn me-auto" (click)="ref.fermer()">Annuler</button>
       <button type="button" class="btn btn-primary" (click)="enregistrer()" [disabled]="!nom || !email || (!data && motDePasse.length < 8) || (motDePasse.length > 0 && motDePasse.length < 8)">Enregistrer</button>

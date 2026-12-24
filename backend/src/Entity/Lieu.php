@@ -15,6 +15,7 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use App\Couverture\Horaires;
+use App\Doctrine\RechercheFilter;
 use App\Repository\LieuRepository;
 use App\Validator\CodeReferentiel;
 use Doctrine\ORM\Mapping as ORM;
@@ -42,6 +43,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 #[ApiFilter(SearchFilter::class, properties: ['nom' => 'ipartial', 'ville' => 'ipartial', 'type' => 'exact'])]
 #[ApiFilter(BooleanFilter::class, properties: ['actif'])]
 #[ApiFilter(OrderFilter::class, properties: ['nom', 'ville', 'type', 'createdAt'])]
+#[ApiFilter(RechercheFilter::class, properties: ['nom', 'ville', 'quartier', 'exploitantNom'])]
 class Lieu
 {
     public const TYPES = ['bar', 'snack_bar', 'maquis', 'restaurant', 'boite_de_nuit', 'hotel', 'commerce', 'autre'];
@@ -65,10 +67,13 @@ class Lieu
     private string $type = 'bar';
 
     #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Length(max: 255, maxMessage: 'Adresse : 255 caractères au plus.')]
     #[Groups(['lieu:read', 'lieu:write'])]
     private ?string $adresse = null;
 
+    /** Nom de la ville, tel qu'il figure dans la liste gérée des villes (Administration › Référentiels). */
     #[ORM\Column(length: 120, nullable: true)]
+    #[CodeReferentiel(type: Referentiel::VILLE, liste: 'des villes', parLibelle: true)]
     #[Groups(['lieu:read', 'lieu:write', 'diffusion:read', 'avis:read'])]
     private ?string $ville = null;
 
@@ -196,7 +201,7 @@ class Lieu
 
     public function setAdresse(?string $adresse): static
     {
-        $this->adresse = $adresse;
+        $this->adresse = $adresse === null || trim($adresse) === '' ? null : trim($adresse);
 
         return $this;
     }
@@ -208,7 +213,7 @@ class Lieu
 
     public function setVille(?string $ville): static
     {
-        $this->ville = $ville;
+        $this->ville = $ville === null || trim($ville) === '' ? null : trim($ville);
 
         return $this;
     }

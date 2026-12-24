@@ -65,9 +65,11 @@ PostgreSQL local), `php` (API), `worker` (calcul asynchrone des empreintes) et `
 **Avec de vrais morceaux.** Dans le backoffice, ouvrez *Catalogue*, puis *Nouvelle œuvre*. Saisissez
 le titre, l'artiste, l'ISRC et les ayants droit, puis déposez le MP3. Le worker décode le fichier
 avec ffmpeg et calcule les empreintes ; le statut passe à « Indexée » au bout de quelques secondes.
-Tous les formats lisibles par ffmpeg sont acceptés (MP3, WAV, M4A, OGG, FLAC, MP4…).
+Formats audio acceptés : MP3, WAV, M4A, AAC, OGG, FLAC, OPUS, WMA (60 Mo maximum). Une vidéo (MP4, M4V, MOV,
+MKV, WEBM, AVI, 3GP ; 200 Mo maximum) est aussi acceptée : le serveur en extrait la piste audio en M4A
+avec ffmpeg et ne conserve pas la vidéo.
 
-Pour importer un dossier entier, dont les fichiers sont nommés `Artiste - Titre.mp3` :
+Pour importer un dossier entier, dont les fichiers sont nommés `Artiste - Titre.mp3` (vidéos comprises, converties de la même façon) :
 
 ```bash
 docker compose cp ./mes-mp3 php:/tmp/mp3

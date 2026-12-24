@@ -9,7 +9,7 @@ import { RepertoireComponent } from '../charts/repertoire.component';
 import { RouterLink } from '@angular/router';
 import { jourLocal } from '../core/fuseau';
 import { Toasts } from '../ui/toasts';
-import { ChoixRechercheComponent, optionsLieux } from '../ui/choix-recherche.component';
+import { ChoixRechercheComponent, optionsLieux, sourceLieux } from '../ui/choix-recherche.component';
 
 const iso = jourLocal;
 
@@ -50,7 +50,7 @@ const iso = jourLocal;
               </div>
               <div class="col-12 col-md-3">
                 <label class="form-label" for="lieu">Lieu</label>
-                <lr-choix-recherche inputId="lieu" [options]="optionsLieux()" tous="Tous les lieux" placeholder="Nom, type ou ville…" [(ngModel)]="lieu" (ngModelChange)="charger()" />
+                <lr-choix-recherche inputId="lieu" [options]="optionsLieux()" [source]="sourceLieux" tous="Tous les lieux" placeholder="Nom, type ou ville…" [(ngModel)]="lieu" (ngModelChange)="charger()" />
               </div>
               <div class="col-12 col-md-auto ms-md-auto">
                 <div class="btn-group w-100" role="group" aria-label="Période rapide">
@@ -150,6 +150,7 @@ export class TableauDeBordComponent implements OnInit {
 
   readonly lieux = signal<Lieu[]>([]);
   readonly optionsLieux = computed(() => optionsLieux(this.lieux()));
+  readonly sourceLieux = sourceLieux(inject(ApiService));
   readonly resume = signal<Resume | null>(null);
   readonly statsOeuvres = signal<StatOeuvre[]>([]);
   readonly statsLieux = signal<StatLieu[]>([]);

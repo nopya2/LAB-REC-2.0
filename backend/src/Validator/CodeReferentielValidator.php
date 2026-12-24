@@ -24,7 +24,10 @@ final class CodeReferentielValidator extends ConstraintValidator
             return;
         }
         // Une valeur désactivée reste valable : les fiches qui l'avaient la gardent tant qu'on ne la change pas.
-        if (!$this->referentiels->existe($constraint->type, (string) $value)) {
+        $connue = $constraint->parLibelle
+            ? $this->referentiels->existeLibelle($constraint->type, (string) $value)
+            : $this->referentiels->existe($constraint->type, (string) $value);
+        if (!$connue) {
             $this->context->buildViolation($constraint->message)
                 ->setParameter('{{ code }}', (string) $value)
                 ->setParameter('{{ liste }}', $constraint->liste ?: $constraint->type)

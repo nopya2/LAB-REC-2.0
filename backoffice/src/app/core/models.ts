@@ -594,12 +594,13 @@ export interface EntreeJournal {
 
 // ───────────────────────────── Référentiels
 
-export type TypeReferentiel = 'categorie_lieu' | 'genre_musical' | 'langue';
+export type TypeReferentiel = 'categorie_lieu' | 'genre_musical' | 'langue' | 'ville';
 
 export const TYPES_REFERENTIEL: Record<TypeReferentiel, { libelle: string; icone: string; aide: string }> = {
   categorie_lieu: { libelle: 'Catégories de lieu', icone: 'ti-building-store', aide: 'Classement des lieux, utilisé par les barèmes « selon des critères ».' },
   genre_musical: { libelle: 'Genres musicaux', icone: 'ti-vinyl', aide: 'Genre des œuvres du catalogue, pour les statistiques du répertoire diffusé.' },
   langue: { libelle: 'Langues', icone: 'ti-language', aide: 'Langue principale des œuvres (ou « instrumental »).' },
+  ville: { libelle: 'Villes', icone: 'ti-building-community', aide: 'Villes proposées sur la fiche d\'un lieu. Renommer une ville renomme aussi celle de ses lieux.' },
 };
 
 /** Valeur d'une liste gérée par l'administrateur. Le code est immuable ; une valeur utilisée se désactive. */

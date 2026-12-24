@@ -5,14 +5,16 @@ import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { messageErreur } from '../core/auth.interceptor';
 import { AyantDroit } from '../core/models';
+import { ChoixRechercheComponent, optionsDe } from '../ui/choix-recherche.component';
 import { DONNEES_DIALOGUE, Dialogue, DialogueRef, EnteteDialogueComponent } from '../ui/dialogue';
 import { Page, PaginationComponent } from '../ui/pagination.component';
 import { Toasts } from '../ui/toasts';
+import { ErreurFormulaireComponent } from '../ui/erreur-formulaire.component';
 
 @Component({
   selector: 'lr-ayant-droit-dialog',
   standalone: true,
-  imports: [ReactiveFormsModule, EnteteDialogueComponent],
+  imports: [ErreurFormulaireComponent, ReactiveFormsModule, EnteteDialogueComponent, ChoixRechercheComponent],
   template: `
     <lr-entete-dialogue [titre]="data ? 'Modifier l\\'ayant droit' : 'Nouvel ayant droit'" />
     <div class="modal-body">
@@ -25,10 +27,7 @@ import { Toasts } from '../ui/toasts';
           </div>
           <div class="col-md-4">
             <label class="form-label" for="a-nature">Nature</label>
-            <select id="a-nature" class="form-select" formControlName="nature">
-              <option value="personne">Personne</option>
-              <option value="societe">Société</option>
-            </select>
+            <lr-choix-recherche inputId="a-nature" formControlName="nature" [options]="optionsNature" [vide]="false" />
           </div>
           <div class="col-md-6">
             <label class="form-label" for="a-ipi">Code IPI</label>
@@ -56,8 +55,8 @@ import { Toasts } from '../ui/toasts';
           </div>
         </div>
       </form>
-      @if (erreur()) { <div class="alert alert-danger mt-3 mb-0">{{ erreur() }}</div> }
     </div>
+    <lr-erreur-formulaire [message]="erreur()" (fermer)="erreur.set(null)" />
     <div class="modal-footer">
       <button type="button" class="btn me-auto" (click)="ref.fermer()">Annuler</button>
       <button type="submit" form="form-ayant" class="btn btn-primary" [disabled]="form.invalid || enCours()">Enregistrer</button>
@@ -70,6 +69,7 @@ export class AyantDroitDialogComponent {
   private readonly api = inject(ApiService);
   readonly enCours = signal(false);
   readonly erreur = signal<string | null>(null);
+  readonly optionsNature = optionsDe([['personne', 'Personne'], ['societe', 'Société']]);
   readonly form = inject(FormBuilder).group({
     nom: [this.data?.nom ?? '', Validators.required],
     nature: [this.data?.nature ?? 'personne'],
@@ -105,7 +105,7 @@ export class AyantDroitDialogComponent {
 @Component({
   selector: 'lr-ayants-droit',
   standalone: true,
-  imports: [FormsModule, RouterLink, PaginationComponent],
+  imports: [FormsModule, RouterLink, PaginationComponent, ChoixRechercheComponent],
   template: `
     <div class="page-header d-print-none">
       <div class="container-xl">
@@ -135,11 +135,7 @@ export class AyantDroitDialogComponent {
                 </div>
               </div>
               <div class="col-md-3">
-                <select class="form-select" [(ngModel)]="nature" (ngModelChange)="page = 0; charger()" aria-label="Nature">
-                  <option [ngValue]="null">Personnes et sociétés</option>
-                  <option value="personne">Personnes</option>
-                  <option value="societe">Sociétés</option>
-                </select>
+                <lr-choix-recherche ariaLabel="Nature" [options]="optionsNatures" tous="Personnes et sociétés" [(ngModel)]="nature" (ngModelChange)="page = 0; charger()" />
               </div>
             </div>
           </div>
@@ -195,6 +191,7 @@ export class AyantsDroitComponent implements OnInit {
   readonly chargement = signal(false);
   nom = '';
   nature: string | null = null;
+  readonly optionsNatures = optionsDe([['personne', 'Personnes'], ['societe', 'Sociétés']]);
   page = 0;
   taille = 20;
   private minuteur?: ReturnType<typeof setTimeout>;

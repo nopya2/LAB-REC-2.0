@@ -9,13 +9,14 @@ import { Beneficiaires, LigneRepartition, ROLES_AYANT_DROIT, Repartition } from 
 import { Dialogue, DialogueRef, EnteteDialogueComponent } from '../../ui/dialogue';
 import { Toasts } from '../../ui/toasts';
 import { ChargementComponent } from './commun';
+import { ErreurFormulaireComponent } from '../../ui/erreur-formulaire.component';
 
 const ORIGINES: Record<LigneRepartition['origine'], string> = { lieu: 'Diffusions du lieu', pot_commun: 'Pot commun', reprise: 'Reprise d\'attente' };
 
 @Component({
   selector: 'lr-repartition-dialog',
   standalone: true,
-  imports: [FormsModule, EnteteDialogueComponent],
+  imports: [ErreurFormulaireComponent, FormsModule, EnteteDialogueComponent],
   template: `
     <lr-entete-dialogue titre="Nouvelle répartition" />
     <div class="modal-body">
@@ -24,8 +25,8 @@ const ORIGINES: Record<LigneRepartition['origine'], string> = { lieu: 'Diffusion
         <div class="col-6"><label class="form-label" for="r-du">Encaissés du</label><input id="r-du" type="date" class="form-control" [(ngModel)]="du" /></div>
         <div class="col-6"><label class="form-label" for="r-au">au</label><input id="r-au" type="date" class="form-control" [(ngModel)]="au" [max]="aujourdhui" /></div>
       </div>
-      @if (erreur()) { <div class="alert alert-danger mt-3 mb-0">{{ erreur() }}</div> }
     </div>
+    <lr-erreur-formulaire [message]="erreur()" (fermer)="erreur.set(null)" />
     <div class="modal-footer">
       <button class="btn me-auto" (click)="ref.fermer()">Annuler</button>
       <button class="btn btn-primary" [disabled]="!du || !au || enCours()" (click)="creer()">Calculer</button>

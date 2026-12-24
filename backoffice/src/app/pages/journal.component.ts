@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../core/api.service';
 import { DECALAGE_FUSEAU, debutJourLocal } from '../core/fuseau';
 import { EntreeJournal } from '../core/models';
+import { ChoixRechercheComponent, Option, optionsDe } from '../ui/choix-recherche.component';
 import { Page, PaginationComponent } from '../ui/pagination.component';
 import { Toasts } from '../ui/toasts';
 
@@ -22,7 +23,7 @@ const ACTIONS: Record<EntreeJournal['action'], { libelle: string; classe: string
 @Component({
   selector: 'lr-journal',
   standalone: true,
-  imports: [FormsModule, DatePipe, JsonPipe, PaginationComponent],
+  imports: [FormsModule, DatePipe, JsonPipe, PaginationComponent, ChoixRechercheComponent],
   template: `
     <div class="page-header d-print-none">
       <div class="container-xl">
@@ -36,16 +37,10 @@ const ACTIONS: Record<EntreeJournal['action'], { libelle: string; classe: string
           <div class="card-body border-bottom py-3">
             <div class="row g-2">
               <div class="col-md-3">
-                <select class="form-select" [(ngModel)]="entite" (ngModelChange)="filtrer()" aria-label="Type de donnée">
-                  <option [ngValue]="null">Toutes les données</option>
-                  @for (e of entites; track e[0]) { <option [ngValue]="e[0]">{{ e[1] }}</option> }
-                </select>
+                <lr-choix-recherche ariaLabel="Type de donnée" [options]="optionsEntites" tous="Toutes les données" placeholder="Rechercher…" [(ngModel)]="entite" (ngModelChange)="filtrer()" />
               </div>
               <div class="col-md-2">
-                <select class="form-select" [(ngModel)]="action" (ngModelChange)="filtrer()" aria-label="Action">
-                  <option [ngValue]="null">Toutes les actions</option>
-                  @for (a of actions; track a[0]) { <option [ngValue]="a[0]">{{ a[1].libelle }}</option> }
-                </select>
+                <lr-choix-recherche ariaLabel="Action" [options]="optionsActions" tous="Toutes les actions" [(ngModel)]="action" (ngModelChange)="filtrer()" />
               </div>
               <div class="col-md-3"><input class="form-control" placeholder="Utilisateur…" [(ngModel)]="utilisateur" (input)="rechercher()" aria-label="Utilisateur" /></div>
               <div class="col-md-2"><input type="date" class="form-control" [(ngModel)]="du" (change)="filtrer()" aria-label="Du" /></div>
@@ -96,8 +91,8 @@ export class JournalComponent implements OnInit {
   private readonly toasts = inject(Toasts);
   private readonly json = inject(JsonPipe);
   readonly fuseau = DECALAGE_FUSEAU;
-  readonly entites = Object.entries(ENTITES);
-  readonly actions = Object.entries(ACTIONS);
+  readonly optionsEntites = optionsDe(ENTITES);
+  readonly optionsActions: Option[] = Object.entries(ACTIONS).map(([id, a]) => ({ id, libelle: a.libelle }));
   readonly liste = signal<EntreeJournal[]>([]);
   readonly total = signal(0);
   readonly chargement = signal(false);

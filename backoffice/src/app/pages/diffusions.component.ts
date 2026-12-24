@@ -7,14 +7,15 @@ import { Appareil, Diffusion, Lieu, ORIGINES, Oeuvre, Origine, TYPES_LIEU } from
 import { Referentiels } from '../core/referentiels.service';
 import { Page, PaginationComponent } from '../ui/pagination.component';
 import { Toasts } from '../ui/toasts';
-import { ChoixRechercheComponent, Option, optionsLieux, optionsOeuvres } from '../ui/choix-recherche.component';
+import { ChoixRechercheComponent, Option, optionsDe, optionsLieux, optionsOeuvres, sourceLieux, sourceOeuvres } from '../ui/choix-recherche.component';
+import { SaisieSuggereeComponent, Suggestion } from '../ui/saisie-suggeree.component';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 /** Journal des diffusions comptées (une ligne = un passage d'un titre dans un lieu). */
 @Component({
   selector: 'lr-diffusions',
   standalone: true,
-  imports: [DatePipe, PercentPipe, FormsModule, PaginationComponent, ChoixRechercheComponent, RouterLink],
+  imports: [DatePipe, PercentPipe, FormsModule, PaginationComponent, ChoixRechercheComponent, SaisieSuggereeComponent, RouterLink],
   template: `
     <div class="page-header d-print-none">
       <div class="container-xl">
@@ -52,11 +53,11 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
               </div>
               <div class="col-md">
                 <label class="form-label small mb-1" for="d-lieu">Lieu</label>
-                <lr-choix-recherche inputId="d-lieu" [options]="optionsLieux()" tous="Tous les lieux" placeholder="Nom, type ou ville…" [(ngModel)]="lieu" (ngModelChange)="recharger()" />
+                <lr-choix-recherche inputId="d-lieu" [options]="optionsLieux()" [source]="sourceLieux" tous="Tous les lieux" placeholder="Nom, type ou ville…" [(ngModel)]="lieu" (ngModelChange)="recharger()" />
               </div>
               <div class="col-md">
                 <label class="form-label small mb-1" for="d-oeuvre">Œuvre</label>
-                <lr-choix-recherche inputId="d-oeuvre" [options]="optionsOeuvres()" tous="Toutes les œuvres" placeholder="Titre, artiste ou ISRC…" [(ngModel)]="oeuvre" (ngModelChange)="recharger()" />
+                <lr-choix-recherche inputId="d-oeuvre" [options]="optionsOeuvres()" [source]="sourceOeuvres" tous="Toutes les œuvres" placeholder="Titre, artiste ou ISRC…" [(ngModel)]="oeuvre" (ngModelChange)="recharger()" />
               </div>
             </div>
             @if (avances) {
@@ -67,29 +68,19 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
                 </div>
                 <div class="col-6 col-md-2">
                   <label class="form-label small mb-1" for="d-origine">Origine de l'œuvre</label>
-                  <select id="d-origine" class="form-select" [(ngModel)]="origine" (ngModelChange)="recharger()">
-                    <option [ngValue]="null">Toutes</option>
-                    @for (o of origines; track o[0]) { <option [ngValue]="o[0]">{{ o[1] }}</option> }
-                  </select>
+                  <lr-choix-recherche inputId="d-origine" [options]="optionsOrigines" tous="Toutes" [(ngModel)]="origine" (ngModelChange)="recharger()" />
                 </div>
                 <div class="col-6 col-md-2">
                   <label class="form-label small mb-1" for="d-genre">Genre</label>
-                  <select id="d-genre" class="form-select" [(ngModel)]="genre" (ngModelChange)="recharger()">
-                    <option [ngValue]="null">Tous</option>
-                    @for (g of referentiels.options('genre_musical', genre); track g.code) { <option [ngValue]="g.code">{{ g.libelle }}</option> }
-                  </select>
+                  <lr-choix-recherche inputId="d-genre" [options]="genres()" [source]="sourceGenres" tous="Tous" placeholder="Rechercher un genre…" [(ngModel)]="genre" (ngModelChange)="recharger()" />
                 </div>
                 <div class="col-6 col-md-2">
                   <label class="form-label small mb-1" for="d-type">Type de lieu</label>
-                  <select id="d-type" class="form-select" [(ngModel)]="typeLieu" (ngModelChange)="recharger()">
-                    <option [ngValue]="null">Tous</option>
-                    @for (t of types; track t[0]) { <option [ngValue]="t[0]">{{ t[1] }}</option> }
-                  </select>
+                  <lr-choix-recherche inputId="d-type" [options]="optionsTypes" tous="Tous" placeholder="Rechercher un type…" [(ngModel)]="typeLieu" (ngModelChange)="recharger()" />
                 </div>
                 <div class="col-6 col-md-2">
                   <label class="form-label small mb-1" for="d-ville">Ville</label>
-                  <input id="d-ville" class="form-control" [(ngModel)]="ville" (input)="rechercher()" placeholder="Libreville…" list="d-villes" />
-                  <datalist id="d-villes">@for (v of villes(); track v) { <option [value]="v"></option> }</datalist>
+                  <lr-saisie-suggeree inputId="d-ville" [suggestions]="villes()" placeholder="Libreville…" titre="Villes des lieux" [(ngModel)]="ville" (ngModelChange)="rechercher()" />
                 </div>
                 <div class="col-6 col-md-2">
                   <label class="form-label small mb-1" for="d-appareil">Téléphone</label>
@@ -97,21 +88,11 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
                 </div>
                 <div class="col-6 col-md-2">
                   <label class="form-label small mb-1" for="d-confiance">Confiance minimale</label>
-                  <select id="d-confiance" class="form-select" [(ngModel)]="confianceMin" (ngModelChange)="recharger()">
-                    <option [ngValue]="null">Toutes</option>
-                    <option [ngValue]="0.5">50 % et plus</option>
-                    <option [ngValue]="0.8">80 % et plus</option>
-                    <option [ngValue]="0.95">95 % et plus</option>
-                  </select>
+                  <lr-choix-recherche inputId="d-confiance" [options]="optionsConfiance" tous="Toutes" [(ngModel)]="confianceMin" (ngModelChange)="recharger()" />
                 </div>
                 <div class="col-6 col-md-2">
                   <label class="form-label small mb-1" for="d-duree">Durée minimale</label>
-                  <select id="d-duree" class="form-select" [(ngModel)]="dureeMin" (ngModelChange)="recharger()">
-                    <option [ngValue]="null">Toutes</option>
-                    <option [ngValue]="30">30 s</option>
-                    <option [ngValue]="60">1 min</option>
-                    <option [ngValue]="180">3 min</option>
-                  </select>
+                  <lr-choix-recherche inputId="d-duree" [options]="optionsDuree" tous="Toutes" [(ngModel)]="dureeMin" (ngModelChange)="recharger()" />
                 </div>
               </div>
             }
@@ -195,7 +176,7 @@ export class DiffusionsComponent implements OnInit {
   readonly optionsAppareils = computed<Option[]>(() =>
     this.appareils().map((a) => ({ id: a.id, libelle: a.nom || a.modele || a.identifiant.slice(0, 8), detail: [a.modele, a.lieu?.nom].filter(Boolean).join(' · ') })),
   );
-  readonly villes = computed(() => [...new Set(this.lieux().map((l) => l.ville).filter((v): v is string => !!v))].sort());
+  readonly villes = computed<Suggestion[]>(() => [...new Set(this.lieux().map((l) => l.ville).filter((v): v is string => !!v))].sort().map((valeur) => ({ valeur })));
   readonly total = signal(0);
   readonly chargement = signal(false);
   /** Seuil de comptage (Réglages) : en dessous, une diffusion est « isolée » et n'entre pas dans les statistiques. */
@@ -203,7 +184,11 @@ export class DiffusionsComponent implements OnInit {
   readonly nbFiltres = signal(0);
   readonly nbAvances = signal(0);
 
-  readonly types = Object.entries(TYPES_LIEU);
+  readonly optionsTypes = optionsDe(TYPES_LIEU);
+  readonly optionsConfiance = optionsDe([[0.5, '50 % et plus'], [0.8, '80 % et plus'], [0.95, '95 % et plus']]);
+  readonly optionsDuree = optionsDe([[30, '30 s'], [60, '1 min'], [180, '3 min']]);
+  readonly sourceLieux = sourceLieux(inject(ApiService));
+  readonly sourceOeuvres = sourceOeuvres(inject(ApiService));
   readonly periodes: [string, string][] = [['jour', "Aujourd'hui"], ['7', '7 jours'], ['30', '30 jours'], ['tout', 'Tout']];
   readonly colonnes: { libelle: string; champ?: string; droite?: boolean }[] = [
     { libelle: 'Date (heure de Libreville)', champ: 'debut' },
@@ -228,8 +213,10 @@ export class DiffusionsComponent implements OnInit {
   dureeMin: number | null = null;
   origine: Origine | null = null;
   genre: string | null = null;
-  readonly origines = Object.entries(ORIGINES) as [Origine, string][];
+  readonly optionsOrigines = optionsDe(ORIGINES);
   readonly referentiels = inject(Referentiels);
+  readonly genres = this.referentiels.choix('genre_musical');
+  readonly sourceGenres = this.referentiels.source('genre_musical', false);
   compteesSeulement = false;
   avances = false;
   tri = 'debut';

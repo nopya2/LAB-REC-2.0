@@ -14,6 +14,7 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use App\Doctrine\RechercheFilter;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -38,6 +39,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ApiFilter(SearchFilter::class, properties: ['nom' => 'ipartial', 'nature' => 'exact'])]
 #[ApiFilter(BooleanFilter::class, properties: ['actif'])]
 #[ApiFilter(OrderFilter::class, properties: ['nom', 'createdAt'])]
+#[ApiFilter(RechercheFilter::class, properties: ['nom', 'codeIpi'])]
 class AyantDroit
 {
     public const NATURES = ['personne', 'societe'];

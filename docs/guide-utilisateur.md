@@ -105,7 +105,7 @@ Le catalogue contient les œuvres que les téléphones peuvent reconnaître. **U
 1. Cliquez sur **Nouvelle œuvre**.
 2. Saisissez le titre, l'artiste, l'album et l'ISRC s'ils sont connus.
 3. Classez l'œuvre dans la section *Classement du répertoire* : **origine** (national ou étranger), **genre** et **langue**. Si l'ISRC commence par « GA », l'appli propose « National ».
-4. Déposez le fichier audio (MP3, WAV, M4A, OGG, FLAC…).
+4. Déposez le fichier audio (MP3, WAV, M4A, OGG, FLAC…). Vous pouvez aussi déposer une vidéo (MP4, MOV, MKV, WEBM…) : seule sa piste audio est conservée.
 5. Cliquez sur **Enregistrer**.
 
 ![Dialogue Nouvelle œuvre](images/guide/20-nouvelle-oeuvre.png)

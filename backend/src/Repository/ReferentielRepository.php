@@ -12,14 +12,15 @@ use Doctrine\Persistence\ManagerRegistry;
 class ReferentielRepository extends ServiceEntityRepository
 {
     /**
-     * Où chaque liste est utilisée : [table, colonne, condition SQL supplémentaire].
+     * Où chaque liste est utilisée : [table, colonne, condition SQL supplémentaire, valeur comparée (code ou libellé)].
      *
-     * @var array<string, list<array{0:string,1:string,2:?string}>>
+     * @var array<string, list<array{0:string,1:string,2:?string,3?:string}>>
      */
     private const USAGES = [
         Referentiel::CATEGORIE_LIEU => [['lieu', 'categorie', null], ['tranche_bareme', 'valeur', "critere = 'categorie'"]],
         Referentiel::GENRE_MUSICAL => [['oeuvre', 'genre', null]],
         Referentiel::LANGUE => [['oeuvre', 'langue', null]],
+        Referentiel::VILLE => [['lieu', 'ville', null, 'libelle'], ['tranche_bareme', 'valeur', "critere = 'zone'", 'libelle']],
     ];
 
     public function __construct(ManagerRegistry $registry)
@@ -30,6 +31,11 @@ class ReferentielRepository extends ServiceEntityRepository
     public function existe(string $type, string $code): bool
     {
         return $this->count(['type' => $type, 'code' => $code]) > 0;
+    }
+
+    public function existeLibelle(string $type, string $libelle): bool
+    {
+        return $this->count(['type' => $type, 'libelle' => $libelle]) > 0;
     }
 
     /** @return list<array{code: string, libelle: string}> valeurs actives, dans l'ordre d'affichage */
@@ -46,10 +52,11 @@ class ReferentielRepository extends ServiceEntityRepository
     {
         $db = $this->getEntityManager()->getConnection();
         $n = 0;
-        foreach (self::USAGES[$r->getType()] ?? [] as [$table, $colonne, $condition]) {
+        foreach (self::USAGES[$r->getType()] ?? [] as $usage) {
+            [$table, $colonne, $condition] = $usage;
             $n += (int) $db->fetchOne(
                 \sprintf('SELECT COUNT(*) FROM %s WHERE %s = :code%s', $table, $colonne, $condition ? ' AND '.$condition : ''),
-                ['code' => $r->getCode()],
+                ['code' => ($usage[3] ?? 'code') === 'libelle' ? $r->getLibelle() : $r->getCode()],
             );
         }
 

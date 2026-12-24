@@ -11,6 +11,8 @@ import { Bareme, BaremeVersion, CoefficientBareme, ModeCalcul, Periodicite, Refe
 import { DONNEES_DIALOGUE, Dialogue, DialogueRef, EnteteDialogueComponent } from '../../ui/dialogue';
 import { Toasts } from '../../ui/toasts';
 import { ChargementComponent } from './commun';
+import { ChoixRechercheComponent, optionsDe } from '../../ui/choix-recherche.component';
+import { ErreurFormulaireComponent } from '../../ui/erreur-formulaire.component';
 
 const MOIS_PAR_PERIODE: Record<Periodicite, number> = { mensuelle: 1, trimestrielle: 3, annuelle: 12 };
 
@@ -60,7 +62,7 @@ interface Brouillon {
 @Component({
   selector: 'lr-version-dialog',
   standalone: true,
-  imports: [FormsModule, EnteteDialogueComponent],
+  imports: [ErreurFormulaireComponent, FormsModule, EnteteDialogueComponent, ChoixRechercheComponent],
   template: `
     <lr-entete-dialogue [titre]="d.bareme ? 'Nouvelle version — ' + d.bareme.nom : 'Nouveau barème'" />
     <div class="modal-body">
@@ -81,9 +83,7 @@ interface Brouillon {
       <div class="row g-3">
         <div class="col-sm-4">
           <label class="form-label required" for="v-per">Périodicité</label>
-          <select id="v-per" class="form-select" [(ngModel)]="v.periodicite" (ngModelChange)="periodiciteChangee()">
-            @for (p of d.refs.periodicites; track p) { <option [value]="p">{{ periodicites[p] }}</option> }
-          </select>
+          <lr-choix-recherche inputId="v-per" [options]="optionsPeriodicites" [vide]="false" [(ngModel)]="v.periodicite" (ngModelChange)="periodiciteChangee()" />
         </div>
         <div class="col-sm-4">
           <label class="form-label required" for="v-du">En vigueur à partir du</label>
@@ -146,9 +146,7 @@ interface Brouillon {
                     @for (t of v.tranches; track $index; let i = $index) {
                       <tr>
                         <td style="min-width: 10rem">
-                          <select class="form-select form-select-sm" [(ngModel)]="t.critere" [attr.aria-label]="'Critère tranche ' + (i + 1)">
-                            @for (c of d.refs.criteres; track c) { <option [value]="c">{{ criteres[c] }}</option> }
-                          </select>
+                          <lr-choix-recherche taille="sm" [ariaLabel]="'Critère tranche ' + (i + 1)" [options]="optionsCriteres" [vide]="false" [(ngModel)]="t.critere" />
                         </td>
                         <td style="min-width: 12rem">
                           @if (t.critere === 'surface_m2' || t.critere === 'nb_places') {
@@ -157,10 +155,7 @@ interface Brouillon {
                               <input type="number" class="form-control" placeholder="à" [(ngModel)]="t.borneMax" aria-label="Borne maximale" />
                             </div>
                           } @else if (t.critere === 'categorie') {
-                            <select class="form-select form-select-sm" [(ngModel)]="t.valeur" aria-label="Catégorie">
-                              @for (c of d.refs.categories; track c.code) { <option [value]="c.code">{{ c.libelle }}</option> }
-                              @if (t.valeur && !estCategorieActive(t.valeur)) { <option [value]="t.valeur">{{ referentiels.libelle('categorie_lieu', t.valeur) }} (désactivée)</option> }
-                            </select>
+                            <lr-choix-recherche taille="sm" ariaLabel="Catégorie" [options]="categories()" [source]="sourceCategories" [vide]="false" tous="Choisir…" placeholder="Rechercher une catégorie…" [(ngModel)]="t.valeur" />
                           } @else {
                             <input class="form-control form-control-sm" placeholder="Quartier ou ville" [(ngModel)]="t.valeur" aria-label="Zone" />
                           }
@@ -186,14 +181,10 @@ interface Brouillon {
           @for (k of v.coefficients; track $index; let i = $index) {
             <div class="row g-2 mb-2 align-items-center">
               <div class="col-sm-3">
-                <select class="form-select form-select-sm" [(ngModel)]="k.sens" aria-label="Sens">
-                  <option value="majoration">Majoration</option><option value="reduction">Réduction</option>
-                </select>
+                <lr-choix-recherche taille="sm" ariaLabel="Sens" [options]="optionsSens" [vide]="false" [(ngModel)]="k.sens" />
               </div>
               <div class="col-sm-3">
-                <select class="form-select form-select-sm" [(ngModel)]="k.condition" aria-label="Condition">
-                  @for (c of conditions; track c[0]) { <option [value]="c[0]">{{ c[1] }}</option> }
-                </select>
+                <lr-choix-recherche taille="sm" ariaLabel="Condition" [options]="optionsConditions" [vide]="false" [(ngModel)]="k.condition" />
               </div>
               <div class="col-sm-2"><div class="input-group input-group-sm"><input type="number" min="0" max="100" class="form-control" [(ngModel)]="k.tauxPct" aria-label="Taux" /><span class="input-group-text">%</span></div></div>
               <div class="col-sm-3">
@@ -210,8 +201,8 @@ interface Brouillon {
 
         <div class="col-12"><label class="form-label" for="v-com">Commentaire</label><textarea id="v-com" class="form-control" rows="3" [(ngModel)]="v.commentaire" placeholder="Motif du changement de tarif, référence de la décision…"></textarea></div>
       </div>
-      @if (erreur()) { <div class="alert alert-danger mt-3 mb-0">{{ erreur() }}</div> }
     </div>
+    <lr-erreur-formulaire [message]="erreur()" (fermer)="erreur.set(null)" />
     <div class="modal-footer">
       <button class="btn me-auto" (click)="ref.fermer()">Annuler</button>
       <button class="btn btn-primary" [disabled]="enCours() || !debutValide() || (!d.bareme && (!code || !nom))" (click)="enregistrer()">
@@ -226,14 +217,14 @@ export class VersionDialogComponent {
   private readonly api = inject(ApiService);
   readonly referentiels = inject(Referentiels);
   readonly modes = MODES_CALCUL;
-  readonly periodicites = PERIODICITES;
-  readonly criteres = CRITERES;
   readonly typesLieu = TYPES_LIEU;
-  readonly conditions = Object.entries(this.d.refs.conditions);
-
-  estCategorieActive(code: string): boolean {
-    return this.d.refs.categories.some((c) => c.code === code);
-  }
+  readonly optionsPeriodicites = optionsDe(this.d.refs.periodicites.map((p) => [p, PERIODICITES[p]] as const));
+  readonly optionsCriteres = optionsDe(this.d.refs.criteres.map((c) => [c, CRITERES[c] ?? c] as const));
+  readonly optionsConditions = optionsDe(this.d.refs.conditions);
+  readonly optionsSens = optionsDe([['majoration', 'Majoration'], ['reduction', 'Réduction']]);
+  /** Catégories : libellés de toutes (une désactivée reste lisible), recherche serveur parmi les actives. */
+  readonly categories = this.referentiels.choix('categorie_lieu');
+  readonly sourceCategories = this.referentiels.source('categorie_lieu');
   readonly derniere = this.d.bareme?.versions.reduce<BaremeVersion | undefined>((a, x) => (!a || x.numero > a.numero ? x : a), undefined);
   readonly enCours = signal(false);
   readonly erreur = signal<string | null>(null);

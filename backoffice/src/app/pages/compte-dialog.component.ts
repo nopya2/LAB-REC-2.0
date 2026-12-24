@@ -4,12 +4,13 @@ import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { messageErreur } from '../core/auth.interceptor';
 import { DialogueRef, EnteteDialogueComponent } from '../ui/dialogue';
+import { ErreurFormulaireComponent } from '../ui/erreur-formulaire.component';
 
 /** « Mon compte » : la personne connectée change son nom et/ou son mot de passe (tout rôle). */
 @Component({
   selector: 'lr-compte-dialog',
   standalone: true,
-  imports: [FormsModule, EnteteDialogueComponent],
+  imports: [ErreurFormulaireComponent, FormsModule, EnteteDialogueComponent],
   template: `
     <lr-entete-dialogue titre="Mon compte" />
     <div class="modal-body">
@@ -45,8 +46,8 @@ import { DialogueRef, EnteteDialogueComponent } from '../ui/dialogue';
         </div>
       </div>
       <div class="form-hint mt-2">Laissez ces champs vides pour garder le mot de passe actuel.</div>
-      @if (erreur()) { <div class="alert alert-danger mt-3 mb-0">{{ erreur() }}</div> }
     </div>
+    <lr-erreur-formulaire [message]="erreur()" (fermer)="erreur.set(null)" />
     <div class="modal-footer">
       <button type="button" class="btn me-auto" (click)="ref.fermer()">Annuler</button>
       <button type="button" class="btn btn-primary" (click)="enregistrer()" [disabled]="!valide() || enCours()">

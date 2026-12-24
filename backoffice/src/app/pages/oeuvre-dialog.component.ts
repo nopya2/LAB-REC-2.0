@@ -9,12 +9,14 @@ import { Router } from '@angular/router';
 import { ORIGINES, Oeuvre, Origine, ROLES_AYANT_DROIT } from '../core/models';
 import { Referentiels } from '../core/referentiels.service';
 import { DONNEES_DIALOGUE, DialogueRef, EnteteDialogueComponent } from '../ui/dialogue';
+import { ChoixRechercheComponent, optionsDe } from '../ui/choix-recherche.component';
+import { ErreurFormulaireComponent } from '../ui/erreur-formulaire.component';
 
 /** Création / modification d'une œuvre, et dépôt de son fichier audio (indexation asynchrone). */
 @Component({
   selector: 'lr-oeuvre-dialog',
   standalone: true,
-  imports: [ReactiveFormsModule, DecimalPipe, EnteteDialogueComponent],
+  imports: [ErreurFormulaireComponent, ReactiveFormsModule, DecimalPipe, EnteteDialogueComponent, ChoixRechercheComponent],
   template: `
     <lr-entete-dialogue [titre]="data ? 'Modifier l\\'œuvre' : 'Nouvelle œuvre'" />
     <div class="modal-body">
@@ -46,25 +48,16 @@ import { DONNEES_DIALOGUE, DialogueRef, EnteteDialogueComponent } from '../ui/di
         <div class="row g-3">
           <div class="col-md-4">
             <label class="form-label" for="o-origine">Origine</label>
-            <select id="o-origine" class="form-select" formControlName="origine" aria-describedby="o-origine-aide">
-              <option [ngValue]="null">Non renseignée</option>
-              @for (o of origines; track o[0]) { <option [ngValue]="o[0]">{{ o[1] }}</option> }
-            </select>
+            <lr-choix-recherche inputId="o-origine" formControlName="origine" [options]="optionsOrigines" tous="Non renseignée" />
             <div id="o-origine-aide" class="form-hint">National : artiste ou production gabonaise.@if (suggestionNational()) { <a href="" (click)="$event.preventDefault(); form.patchValue({ origine: 'national' })"> ISRC « GA » : choisir National</a> }</div>
           </div>
           <div class="col-md-4">
             <label class="form-label" for="o-genre">Genre</label>
-            <select id="o-genre" class="form-select" formControlName="genre">
-              <option [ngValue]="null">Non renseigné</option>
-              @for (g of referentiels.options('genre_musical', data?.genre); track g.code) { <option [ngValue]="g.code">{{ g.libelle }}{{ g.actif ? '' : ' (désactivé)' }}</option> }
-            </select>
+            <lr-choix-recherche inputId="o-genre" formControlName="genre" [options]="genres()" [source]="sourceGenres" tous="Non renseigné" placeholder="Rechercher un genre…" />
           </div>
           <div class="col-md-4">
             <label class="form-label" for="o-langue">Langue</label>
-            <select id="o-langue" class="form-select" formControlName="langue">
-              <option [ngValue]="null">Non renseignée</option>
-              @for (g of referentiels.options('langue', data?.langue); track g.code) { <option [ngValue]="g.code">{{ g.libelle }}{{ g.actif ? '' : ' (désactivée)' }}</option> }
-            </select>
+            <lr-choix-recherche inputId="o-langue" formControlName="langue" [options]="langues()" [source]="sourceLangues" tous="Non renseignée" placeholder="Rechercher une langue…" />
           </div>
         </div>
 
@@ -91,14 +84,17 @@ import { DONNEES_DIALOGUE, DialogueRef, EnteteDialogueComponent } from '../ui/di
         @if (data?.nomFichierOriginal) {
           <p class="mb-2"><i class="ti ti-file-music me-1"></i>{{ data!.nomFichierOriginal }} — <span class="text-secondary">{{ data!.nbEmpreintes | number }} empreintes</span></p>
         }
-        <input type="file" class="form-control" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" (change)="choisirFichier($event)" aria-label="Fichier audio" />
-        <div class="form-hint">MP3, WAV, M4A, OGG ou FLAC, 60 Mo maximum. Les empreintes sont calculées en arrière-plan après l'enregistrement.</div>
+        <input type="file" class="form-control" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.flac,.mp4,.mov,.mkv,.webm" (change)="choisirFichier($event)" aria-label="Fichier audio ou vidéo" />
+        <div class="form-hint">
+          Audio (MP3, WAV, M4A, OGG, FLAC…, 60 Mo maximum) ou vidéo (MP4, MOV, MKV, WEBM…, 200 Mo maximum). Seul le son d'une vidéo est
+          conservé. Les empreintes sont calculées en arrière-plan après l'enregistrement.
+        </div>
         @if (progression() !== null) {
           <div class="progress mt-2"><div class="progress-bar" [style.width.%]="progression()" role="progressbar" [attr.aria-valuenow]="progression()"></div></div>
         }
       </form>
-      @if (erreur()) { <div class="alert alert-danger mt-3 mb-0">{{ erreur() }}</div> }
     </div>
+    <lr-erreur-formulaire [message]="erreur()" (fermer)="erreur.set(null)" />
     <div class="modal-footer">
       <button type="button" class="btn me-auto" (click)="ref.fermer()" [disabled]="enCours()">Annuler</button>
       <button type="submit" form="form-oeuvre" class="btn btn-primary" [disabled]="form.invalid || enCours()">
@@ -130,7 +126,12 @@ export class OeuvreDialogComponent {
     langue: [this.data?.langue ?? (null as string | null)],
   });
   readonly referentiels = inject(Referentiels);
-  readonly origines = Object.entries(ORIGINES) as [Origine, string][];
+  readonly optionsOrigines = optionsDe(ORIGINES);
+  /** Genres et langues : libellés de toutes les valeurs ; la recherche (serveur) ne propose que les actives. */
+  readonly genres = this.referentiels.choix('genre_musical');
+  readonly langues = this.referentiels.choix('langue');
+  readonly sourceGenres = this.referentiels.source('genre_musical');
+  readonly sourceLangues = this.referentiels.source('langue');
   private readonly valeurs = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
   readonly suggestionNational = computed(() => {
     const v = this.valeurs();

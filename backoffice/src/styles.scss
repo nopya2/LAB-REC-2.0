@@ -145,3 +145,9 @@
 
 /* Leaflet sous les fenêtres modales et la barre latérale. */
 .leaflet-container { z-index: 0; font: inherit; }
+
+/* Erreur de formulaire (lr-erreur-formulaire) : dans un dialogue, bandeau fixe au-dessus des boutons. */
+lr-erreur-formulaire { display: block; }
+lr-erreur-formulaire[hidden] { display: none; }
+lr-erreur-formulaire.lr-erreur-dialogue { flex-shrink: 0; max-height: 30vh; overflow-y: auto; }
+lr-erreur-formulaire.lr-erreur-dialogue .alert { border-radius: 0; border-width: 1px 0 0; padding-left: var(--tblr-modal-padding, 1.5rem); }

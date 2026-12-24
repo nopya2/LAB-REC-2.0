@@ -7,7 +7,8 @@ import { AuthService } from '../core/auth.service';
 import { messageErreur } from '../core/auth.interceptor';
 import { AyantDroit, ClesOeuvre, Oeuvre, ROLES_AYANT_DROIT, RoleAyantDroit } from '../core/models';
 import { Toasts } from '../ui/toasts';
-import { ChoixRechercheComponent, optionsAyants } from '../ui/choix-recherche.component';
+import { ChoixRechercheComponent, optionsAyants, optionsDe } from '../ui/choix-recherche.component';
+import { ErreurFormulaireComponent } from '../ui/erreur-formulaire.component';
 
 interface LigneCle {
   ayantDroit: number | null;
@@ -19,7 +20,7 @@ interface LigneCle {
 @Component({
   selector: 'lr-cles',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, RouterLink, ChoixRechercheComponent],
+  imports: [ErreurFormulaireComponent, FormsModule, DecimalPipe, RouterLink, ChoixRechercheComponent],
   template: `
     <div class="page-header d-print-none">
       <div class="container-xl">
@@ -109,9 +110,7 @@ interface LigneCle {
                             </td>
                             <td>
                               @if (auth.estAdmin()) {
-                                <select class="form-select" [(ngModel)]="l.role" (ngModelChange)="modifie.set(true)" aria-label="Rôle">
-                                  @for (r of roles; track r[0]) { <option [ngValue]="r[0]">{{ r[1] }}</option> }
-                                </select>
+                                <lr-choix-recherche ariaLabel="Rôle" [options]="optionsRoles" [vide]="false" [(ngModel)]="l.role" (ngModelChange)="modifie.set(true)" />
                               } @else { {{ libelleRole(l.role) }} }
                             </td>
                             <td class="text-end">
@@ -140,7 +139,7 @@ interface LigneCle {
                       }
                     </div>
                   }
-                  @if (erreur()) { <div class="alert alert-danger mt-3 mb-0">{{ erreur() }}</div> }
+                  <lr-erreur-formulaire class="d-block mt-3" [dialogue]="false" [message]="erreur()" (fermer)="erreur.set(null)" />
                   @if (total() !== 100 && lignes().length > 0) {
                     <div class="alert alert-warning mt-3 mb-0"><i class="ti ti-alert-triangle me-1"></i>Le total doit faire exactement 100 % pour enregistrer. Tant que les clés sont incomplètes, la part de l'œuvre est mise au compte d'attente, puis reversée automatiquement une fois les clés complétées.</div>
                   }
@@ -173,7 +172,7 @@ export class ClesComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly auth = inject(AuthService);
-  readonly roles = Object.entries(ROLES_AYANT_DROIT) as [RoleAyantDroit, string][];
+  readonly optionsRoles = optionsDe(ROLES_AYANT_DROIT);
 
   readonly oeuvres = signal<Oeuvre[]>([]);
   readonly ayants = signal<AyantDroit[]>([]);

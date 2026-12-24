@@ -13,6 +13,7 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use App\Doctrine\RechercheFilter;
 use App\Repository\ReferentielRepository;
 use App\State\ReferentielSuppressionProcessor;
 use Doctrine\ORM\Mapping as ORM;
@@ -21,8 +22,10 @@ use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Valeur d'une liste gérée par l'administrateur : catégories de lieu, genres musicaux, langues.
- * Les autres tables gardent le code (chaîne) : il ne change jamais après création. Une valeur utilisée ne se
+ * Valeur d'une liste gérée par l'administrateur : catégories de lieu, genres musicaux, langues, villes.
+ * Les autres tables gardent le code (chaîne) : il ne change jamais après création. Exception : les lieux gardent
+ * le nom de la ville (libellé), utilisé tel quel par les statistiques, les exports et les zones des barèmes ;
+ * renommer une ville renomme donc aussi celle de ses lieux (VilleRenommeeListener). Une valeur utilisée ne se
  * supprime pas, elle se désactive (elle n'est plus proposée mais reste affichée là où elle sert).
  */
 #[ORM\Entity(repositoryClass: ReferentielRepository::class)]
@@ -47,13 +50,15 @@ use Symfony\Component\Validator\Constraints as Assert;
     paginationEnabled: false,
 )]
 #[ApiFilter(SearchFilter::class, properties: ['type' => 'exact'])]
+#[ApiFilter(RechercheFilter::class, properties: ['libelle', 'code'])]
 #[ApiFilter(BooleanFilter::class, properties: ['actif'])]
 class Referentiel
 {
     public const CATEGORIE_LIEU = 'categorie_lieu';
     public const GENRE_MUSICAL = 'genre_musical';
     public const LANGUE = 'langue';
-    public const TYPES = [self::CATEGORIE_LIEU, self::GENRE_MUSICAL, self::LANGUE];
+    public const VILLE = 'ville';
+    public const TYPES = [self::CATEGORIE_LIEU, self::GENRE_MUSICAL, self::LANGUE, self::VILLE];
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

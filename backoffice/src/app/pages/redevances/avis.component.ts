@@ -11,15 +11,16 @@ import { Avis, Lieu, LigneGeneration, MoyenPaiement, Paiement, StatutAvis } from
 import { DONNEES_DIALOGUE, Dialogue, DialogueRef, EnteteDialogueComponent } from '../../ui/dialogue';
 import { Page, PaginationComponent } from '../../ui/pagination.component';
 import { Toasts } from '../../ui/toasts';
-import { ChoixRechercheComponent, optionsLieux } from '../../ui/choix-recherche.component';
+import { ChoixRechercheComponent, optionsLieux, sourceLieux } from '../../ui/choix-recherche.component';
 import { ChargementComponent, MotifDialogComponent, StatutAvisComponent } from './commun';
+import { ErreurFormulaireComponent } from '../../ui/erreur-formulaire.component';
 
 // ───────────────────────────────────────────── Paiement
 
 @Component({
   selector: 'lr-paiement-dialog',
   standalone: true,
-  imports: [FormsModule, EnteteDialogueComponent],
+  imports: [ErreurFormulaireComponent, FormsModule, EnteteDialogueComponent],
   template: `
     <lr-entete-dialogue titre="Enregistrer un paiement" />
     <div class="modal-body">
@@ -58,8 +59,8 @@ import { ChargementComponent, MotifDialogComponent, StatutAvisComponent } from '
           <textarea id="p-com" class="form-control" rows="2" [(ngModel)]="commentaire" placeholder="Référence du reçu, remarque…"></textarea>
         </div>
       </div>
-      @if (erreur()) { <div class="alert alert-danger mt-3 mb-0">{{ erreur() }}</div> }
     </div>
+    <lr-erreur-formulaire [message]="erreur()" (fermer)="erreur.set(null)" />
     <div class="modal-footer">
       <button type="button" class="btn me-auto" (click)="ref.fermer()">Annuler</button>
       <button type="button" class="btn btn-primary" [disabled]="!montant || montant <= 0 || !date || enCours()" (click)="enregistrer()">
@@ -243,7 +244,7 @@ export class AvisDialogComponent {
 @Component({
   selector: 'lr-generation-dialog',
   standalone: true,
-  imports: [FormsModule, EnteteDialogueComponent],
+  imports: [ErreurFormulaireComponent, FormsModule, EnteteDialogueComponent],
   template: `
     <lr-entete-dialogue titre="Générer les avis d'un mois clos" />
     <div class="modal-body">
@@ -272,8 +273,8 @@ export class AvisDialogComponent {
           </table>
         </div>
       }
-      @if (erreur()) { <div class="alert alert-danger mt-3 mb-0">{{ erreur() }}</div> }
     </div>
+    <lr-erreur-formulaire [message]="erreur()" (fermer)="erreur.set(null)" />
     <div class="modal-footer">
       <button type="button" class="btn me-auto" (click)="ref.fermer()">Fermer</button>
       <button type="button" class="btn btn-primary" [disabled]="!mois || enCours()" (click)="lancer(false)">
@@ -357,7 +358,7 @@ export class GenerationDialogComponent {
           <div class="card-body border-bottom py-3">
             <div class="row g-2">
               <div class="col-md-4">
-                <lr-choix-recherche ariaLabel="Lieu" [options]="optionsLieux()" tous="Tous les lieux" placeholder="Nom, type ou ville…" [(ngModel)]="lieu" (ngModelChange)="filtrer()" />
+                <lr-choix-recherche ariaLabel="Lieu" [options]="optionsLieux()" [source]="sourceLieux" tous="Tous les lieux" placeholder="Nom, type ou ville…" [(ngModel)]="lieu" (ngModelChange)="filtrer()" />
               </div>
               <div class="col-md-3"><input class="form-control" placeholder="N° d'avis…" [(ngModel)]="numero" (input)="rechercher()" aria-label="Numéro d'avis" /></div>
               <div class="col-md-5">
@@ -444,6 +445,7 @@ export class AvisComponent implements OnInit {
   readonly avis = signal<Avis[]>([]);
   readonly lieux = signal<Lieu[]>([]);
   readonly optionsLieux = computed(() => optionsLieux(this.lieux()));
+  readonly sourceLieux = sourceLieux(inject(ApiService));
   readonly aEmettre = signal<Avis[]>([]);
   readonly compteurs = signal<Partial<Record<StatutAvis, number>>>({});
   readonly total = signal(0);

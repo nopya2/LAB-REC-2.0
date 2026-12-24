@@ -8,7 +8,7 @@ import { MODES_CALCUL, jour, montant } from '../../core/format';
 import { jourLocal } from '../../core/fuseau';
 import { Bareme, Lieu, ResultatSimulation, TYPES_LIEU } from '../../core/models';
 import { Toasts } from '../../ui/toasts';
-import { ChoixRechercheComponent, optionsLieux } from '../../ui/choix-recherche.component';
+import { ChoixRechercheComponent, Option, optionsLieux } from '../../ui/choix-recherche.component';
 
 /**
  * Simulateur : lieu + date → barème applicable, période, montant et détail du calcul. Les caractéristiques du lieu
@@ -42,14 +42,7 @@ import { ChoixRechercheComponent, optionsLieux } from '../../ui/choix-recherche.
                   </div>
                   <div class="col-sm-6">
                     <label class="form-label" for="s-version">Barème</label>
-                    <select id="s-version" class="form-select" [(ngModel)]="versionId" (ngModelChange)="simuler()">
-                      <option [ngValue]="null">Celui qui s'applique</option>
-                      @for (b of baremes(); track b.id) {
-                        <optgroup [label]="b.nom">
-                          @for (v of b.versions; track v.id) { <option [ngValue]="v.id">v{{ v.numero }} — depuis le {{ j(v.validDu) }}</option> }
-                        </optgroup>
-                      }
-                    </select>
+                    <lr-choix-recherche inputId="s-version" [options]="optionsVersions()" tous="Celui qui s'applique" placeholder="Rechercher un barème…" [(ngModel)]="versionId" (ngModelChange)="simuler()" />
                   </div>
                 </div>
 
@@ -66,10 +59,7 @@ import { ChoixRechercheComponent, optionsLieux } from '../../ui/choix-recherche.
                     </div>
                     <div class="col-6">
                       <label class="form-label" for="s-cat">Catégorie</label>
-                      <select id="s-cat" class="form-select" [(ngModel)]="h.categorie" (ngModelChange)="simuler()">
-                        <option [ngValue]="undefined">Actuelle ({{ l.categorie ? referentiels.libelle('categorie_lieu', l.categorie) : '—' }})</option>
-                        @for (c of referentiels.options('categorie_lieu'); track c.code) { <option [ngValue]="c.code">{{ c.libelle }}</option> }
-                      </select>
+                      <lr-choix-recherche inputId="s-cat" [options]="categories()" [source]="sourceCategories" [tous]="'Actuelle (' + (l.categorie ? referentiels.libelle('categorie_lieu', l.categorie) : '—') + ')'" placeholder="Rechercher une catégorie…" [(ngModel)]="h.categorie" (ngModelChange)="simuler()" />
                     </div>
                     <div class="col-6">
                       <label class="form-label" for="s-nb">Diffusions</label>
@@ -145,6 +135,11 @@ export class SimulateurComponent implements OnInit {
   readonly lieux = signal<Lieu[]>([]);
   readonly optionsLieux = computed(() => optionsLieux(this.lieux()));
   readonly baremes = signal<Bareme[]>([]);
+  readonly optionsVersions = computed<Option[]>(() =>
+    this.baremes().flatMap((b) => b.versions.map((v) => ({ id: v.id, libelle: `${b.nom} — v${v.numero}`, detail: `depuis le ${jour(v.validDu)}` }))),
+  );
+  readonly categories = this.referentiels.choix('categorie_lieu');
+  readonly sourceCategories = this.referentiels.source('categorie_lieu');
   readonly r = signal<ResultatSimulation | null>(null);
   readonly erreur = signal<string | null>(null);
   lieuId: number | null = null;

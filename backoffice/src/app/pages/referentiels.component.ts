@@ -7,12 +7,13 @@ import { Referentiel, TYPES_REFERENTIEL, TypeReferentiel } from '../core/models'
 import { Referentiels } from '../core/referentiels.service';
 import { DONNEES_DIALOGUE, Dialogue, DialogueRef, EnteteDialogueComponent } from '../ui/dialogue';
 import { Toasts } from '../ui/toasts';
+import { ErreurFormulaireComponent } from '../ui/erreur-formulaire.component';
 
 /** Création ou modification d'une valeur. Le code se choisit à la création et ne change plus. */
 @Component({
   selector: 'lr-referentiel-dialog',
   standalone: true,
-  imports: [FormsModule, EnteteDialogueComponent],
+  imports: [ErreurFormulaireComponent, FormsModule, EnteteDialogueComponent],
   template: `
     <lr-entete-dialogue [titre]="data.valeur ? 'Modifier « ' + data.valeur.libelle + ' »' : 'Nouvelle valeur — ' + liste" />
     <div class="modal-body">
@@ -44,8 +45,8 @@ import { Toasts } from '../ui/toasts';
           </div>
         </div>
       </form>
-      @if (erreur()) { <div class="alert alert-danger mt-3 mb-0">{{ erreur() }}</div> }
     </div>
+    <lr-erreur-formulaire [message]="erreur()" (fermer)="erreur.set(null)" />
     <div class="modal-footer">
       <button type="button" class="btn me-auto" (click)="ref.fermer()">Annuler</button>
       <button type="submit" form="form-ref" class="btn btn-primary" [disabled]="!f.valid || enCours()">Enregistrer</button>

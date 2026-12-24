@@ -1,5 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ChoixRechercheComponent, Option } from './choix-recherche.component';
 
 export interface Page {
   page: number;
@@ -10,7 +12,7 @@ export interface Page {
 @Component({
   selector: 'lr-pagination',
   standalone: true,
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, FormsModule, ChoixRechercheComponent],
   template: `
     <div class="card-footer d-flex align-items-center flex-wrap gap-2">
       <p class="m-0 text-secondary">
@@ -19,9 +21,7 @@ export interface Page {
         } @else { Aucun résultat }
       </p>
       <div class="ms-auto d-flex align-items-center gap-3">
-        <select class="form-select form-select-sm w-auto" [value]="taille()" (change)="changerTaille($event)" aria-label="Lignes par page">
-          @for (t of tailles(); track t) { <option [value]="t">{{ t }} par page</option> }
-        </select>
+        <lr-choix-recherche taille="sm" style="width: 8.5rem" ariaLabel="Lignes par page" [options]="optionsTailles()" [vide]="false" [ngModel]="taille()" (ngModelChange)="changerTaille($event)" />
         <ul class="pagination m-0">
           <li class="page-item" [class.disabled]="page() === 0">
             <button class="page-link" (click)="aller(page() - 1)" aria-label="Page précédente"><i class="ti ti-chevron-left"></i></button>
@@ -48,6 +48,10 @@ export class PaginationComponent {
   readonly taille = input(20);
   readonly tailles = input([20, 50, 100]);
   readonly changement = output<Page>();
+  /** Tailles proposées, plus la taille actuelle si la page en utilise une autre (ex. 30). */
+  readonly optionsTailles = computed<Option[]>(() =>
+    [...new Set([...this.tailles(), this.taille()])].sort((a, b) => a - b).map((t) => ({ id: t, libelle: `${t} par page` })),
+  );
 
   readonly nbPages = computed(() => Math.max(1, Math.ceil(this.total() / this.taille())));
   readonly premier = computed(() => Math.min(this.total(), this.page() * this.taille() + 1));
@@ -74,7 +78,7 @@ export class PaginationComponent {
     }
   }
 
-  changerTaille(e: Event): void {
-    this.changement.emit({ page: 0, taille: Number((e.target as HTMLSelectElement).value) });
+  changerTaille(t: number): void {
+    this.changement.emit({ page: 0, taille: Number(t) });
   }
 }
